@@ -3,7 +3,7 @@
     "name": "Pandara Samaja",
     "slug": "pandara-samaja",
     "scheme": "pandarasamaja",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -50,6 +50,12 @@
     },
     "plugins": [
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Pandara Samaja to use Face ID to unlock your app."
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",

@@ -1,8 +1,8 @@
 // src/screens/admin/AdminSettingsScreen.tsx
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Switch, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, Lock, UserCircle, Globe, AlertTriangle } from 'lucide-react-native';
+import { ArrowLeft, Lock, UserCircle, Globe, AlertTriangle, Fingerprint } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as adminApi from '../../api/admin';
@@ -10,15 +10,58 @@ import Button from '../../components/common/Button';
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import {
+  disableBiometricLock,
+  enableBiometricLock,
+  getBiometricAvailability,
+  isBiometricEnabled,
+} from '../../utils/biometricAuth';
 
 export default function AdminSettingsScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { colors: C, spacing, radius, typography, shadow, mode, setMode } = useTheme();
   const { lang, setLang, t } = useLanguage();
-  const { adminUser, refreshAdminUser } = useAdminAuth();
+  const { adminUser, adminToken, refreshAdminUser } = useAdminAuth();
   const fontRegular = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
+
+  const [biometricOn, setBiometricOn] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
+
+  useEffect(() => {
+    isBiometricEnabled('admin').then(setBiometricOn).catch(() => {});
+  }, []);
+
+  const handleToggleBiometric = async (nextValue: boolean) => {
+    if (biometricBusy) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setBiometricBusy(true);
+    try {
+      if (nextValue) {
+        const availability = await getBiometricAvailability();
+        if (!availability.available || !adminToken) {
+          Alert.alert(t('biometric', 'unavailableTitle'), t('biometric', 'unavailableBody'));
+          return;
+        }
+        const res = await enableBiometricLock('admin', adminToken, t('biometric', 'promptEnable'));
+        if (res.ok) {
+          setBiometricOn(true);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else if (res.reason === 'error') {
+          Alert.alert(t('common', 'errorTitle'), t('biometric', 'enableError'));
+        }
+      } else {
+        const res = await disableBiometricLock('admin', t('biometric', 'promptDisable'));
+        if (res.ok) {
+          setBiometricOn(false);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      }
+    } finally {
+      setBiometricBusy(false);
+    }
+  };
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -336,6 +379,29 @@ export default function AdminSettingsScreen() {
           />
 
           <Button variant="primary" label={t('common', 'save')} onPress={handleSave} loading={saving} />
+        </View>
+
+        <View style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.lg, ...shadow.card }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
+              <Fingerprint size={20} color={C.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, fontFamily: fontBold, ...typography.bodyEmphasis }}>
+                  {t('biometric', 'toggleTitle')}
+                </Text>
+                <Text style={{ color: C.textMuted, fontFamily: fontRegular, ...typography.caption }}>
+                  {t('biometric', 'toggleDesc')}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={biometricOn}
+              disabled={biometricBusy}
+              onValueChange={handleToggleBiometric}
+              trackColor={{ false: C.borderLight, true: C.primary }}
+              thumbColor={Platform.OS === 'android' ? C.card : undefined}
+            />
+          </View>
         </View>
       </ScrollView>
     </View>

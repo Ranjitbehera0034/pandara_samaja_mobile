@@ -7,6 +7,7 @@ import { Member, LoggedUser } from '../types';
 import client, { authEventEmitter } from '../api/client';
 import { FirebaseRecaptcha, FirebaseRecaptchaRef } from '../components/common/FirebaseRecaptcha';
 import { registerForPushNotificationsAsync, clearPushToken } from '../utils/pushNotifications';
+import { clearBiometricLock } from '../utils/biometricAuth';
 
 interface AuthContextType {
   member: Member | null;
@@ -339,6 +340,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       storage.removeItem(STORAGE_KEYS.PORTAL_TOKEN),
       storage.removeItem(STORAGE_KEYS.PORTAL_MEMBER),
       storage.removeItem(STORAGE_KEYS.PORTAL_USER),
+      clearBiometricLock('member'),
     ]);
   };
 

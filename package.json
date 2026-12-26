@@ -1,6 +1,6 @@
 {
   "name": "pandara_mobile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "main": "index.tsx",
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^13.0.0",
@@ -29,6 +29,7 @@
     "expo-image-picker": "~17.0.11",
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.9",
+    "expo-local-authentication": "~17.0.9",
     "expo-media-library": "~18.2.1",
     "expo-notifications": "~0.32.17",
     "expo-screen-orientation": "~9.0.9",
@@ -47,6 +48,7 @@
     "react-native": "0.81.5",
     "react-native-compressor": "^2.0.3",
     "react-native-gesture-handler": "~2.28.0",
+    "react-native-nitro-image": "^0.15.1",
     "react-native-nitro-modules": "^0.37.1",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",

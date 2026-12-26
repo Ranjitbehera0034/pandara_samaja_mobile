@@ -1,5 +1,5 @@
 // src/screens/profile/SettingsScreen.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -13,16 +13,22 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles } from 'lucide-react-native';
+import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles, Fingerprint } from 'lucide-react-native';
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../config/constants';
+import {
+  disableBiometricLock,
+  enableBiometricLock,
+  getBiometricAvailability,
+  isBiometricEnabled,
+} from '../../utils/biometricAuth';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
-  const { logout } = useAuth();
+  const { logout, token } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { mode, setMode, colors: C, spacing, radius, typography } = useTheme();
 
@@ -30,6 +36,42 @@ export default function SettingsScreen() {
   const [pushNotif, setPushNotif] = useState(true);
   const [eventReminders, setEventReminders] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(false);
+  const [biometricOn, setBiometricOn] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
+
+  useEffect(() => {
+    isBiometricEnabled('member').then(setBiometricOn).catch(() => {});
+  }, []);
+
+  const handleToggleBiometric = async (nextValue: boolean) => {
+    if (biometricBusy) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setBiometricBusy(true);
+    try {
+      if (nextValue) {
+        const availability = await getBiometricAvailability();
+        if (!availability.available || !token) {
+          Alert.alert(t('biometric', 'unavailableTitle'), t('biometric', 'unavailableBody'));
+          return;
+        }
+        const res = await enableBiometricLock('member', token, t('biometric', 'promptEnable'));
+        if (res.ok) {
+          setBiometricOn(true);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else if (res.reason === 'error') {
+          Alert.alert(t('common', 'errorTitle'), t('biometric', 'enableError'));
+        }
+      } else {
+        const res = await disableBiometricLock('member', t('biometric', 'promptDisable'));
+        if (res.ok) {
+          setBiometricOn(false);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      }
+    } finally {
+      setBiometricBusy(false);
+    }
+  };
 
   const handleToggle = (setter: React.Dispatch<React.SetStateAction<boolean>>, value: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -401,6 +443,35 @@ export default function SettingsScreen() {
         </View>
 
         <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, paddingHorizontal: spacing.lg }}>
+          {/* Opt-in hardware-backed Biometric Lock */}
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: spacing.md,
+            borderBottomWidth: 1,
+            borderBottomColor: C.border,
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
+              <Fingerprint size={20} color={C.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, ...typography.label }}>
+                  {t('biometric', 'toggleTitle')}
+                </Text>
+                <Text style={{ color: C.textMuted, ...typography.caption }}>
+                  {t('biometric', 'toggleDesc')}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={biometricOn}
+              disabled={biometricBusy}
+              onValueChange={handleToggleBiometric}
+              trackColor={{ false: C.borderLight, true: C.primary }}
+              thumbColor={Platform.OS === 'android' ? C.card : undefined}
+            />
+          </View>
+
           {/* Logout Button — kept as a bespoke destructive-styled row (not the shared
               <Button> primitive): it needs the error/red identity to read as a
               destructive action, which Button's primary/secondary/pill variants

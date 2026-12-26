@@ -12,6 +12,7 @@ import { adminAuthEventEmitter } from '../api/adminClient';
 import * as adminApi from '../api/admin';
 import { AdminUser } from '../api/admin';
 import { FirebaseRecaptcha, FirebaseRecaptchaRef } from '../components/common/FirebaseRecaptcha';
+import { clearBiometricLock } from '../utils/biometricAuth';
 
 interface AdminLoginStep1Result {
   requiresOtp: boolean;
@@ -252,6 +253,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await Promise.all([
       storage.removeItem(STORAGE_KEYS.ADMIN_TOKEN),
       storage.removeItem(STORAGE_KEYS.ADMIN_USER),
+      clearBiometricLock('admin'),
     ]);
   };
 
