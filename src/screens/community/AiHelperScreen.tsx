@@ -211,8 +211,8 @@ export default function AiHelperScreen() {
         style={{
           color: isUser ? '#ffffff' : C.text,
           fontFamily: fontRegular,
-          lineHeight: 21,
           ...typography.body,
+          lineHeight: 21,
         }}
       >
         {segments.map((seg, idx) =>
