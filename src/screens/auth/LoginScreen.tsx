@@ -14,7 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AuthStackParams } from '../../navigation/AuthStack';
-import { APP_NAME, APP_TAGLINE } from '../../config/constants';
+import { APP_NAME, APP_TAGLINE, PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../config/constants';
 import Button from '../../components/common/Button';
 
 type Nav = StackNavigationProp<AuthStackParams, 'Login'>;
@@ -90,6 +90,13 @@ export default function LoginScreen() {
     const url = 'https://chat.whatsapp.com/BiBlBOpYMKi2qCSzkM4aPJ';
     Linking.openURL(url).catch(() => {
       Alert.alert(t('common', 'errorTitle'), t('auth', 'whatsappNotInstalled'));
+    });
+  };
+
+  const handleOpenLegalUrl = (url: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Linking.openURL(url).catch(() => {
+      Alert.alert(t('common', 'errorTitle'), t('common', 'linkOpenError'));
     });
   };
 
@@ -240,9 +247,26 @@ export default function LoginScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* Footer */}
+        {/* Footer — clickable legal links so unauthenticated users & reviewers
+            can read Terms & Privacy Policy before signing in. */}
         <Text style={{ color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, fontFamily: fontRegular, ...typography.caption }}>
-          {t('auth', 'termsFooter')}
+          {t('auth', 'termsFooterPrefix')}
+          <Text
+            style={{ color: colors.primary, textDecorationLine: 'underline' }}
+            onPress={() => handleOpenLegalUrl(TERMS_OF_SERVICE_URL)}
+            accessibilityRole="link"
+          >
+            {t('settings', 'termsOfService')}
+          </Text>
+          {t('auth', 'termsFooterAnd')}
+          <Text
+            style={{ color: colors.primary, textDecorationLine: 'underline' }}
+            onPress={() => handleOpenLegalUrl(PRIVACY_POLICY_URL)}
+            accessibilityRole="link"
+          >
+            {t('settings', 'privacyPolicy')}
+          </Text>
+          {t('auth', 'termsFooterSuffix')}
         </Text>
 
         {/* Staff-only entry point — low visual weight, not a primary member action */}

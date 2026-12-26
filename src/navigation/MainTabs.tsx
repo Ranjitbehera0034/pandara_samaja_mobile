@@ -41,6 +41,7 @@ import SongContestScreen from '../screens/community/SongContestScreen';
 import SongContestDetailScreen from '../screens/community/SongContestDetailScreen';
 import SongContestRegisterScreen from '../screens/community/SongContestRegisterScreen';
 import SongContestEntryDetailScreen from '../screens/community/SongContestEntryDetailScreen';
+import AiHelperScreen from '../screens/community/AiHelperScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -76,6 +77,7 @@ function FeedStack() {
       <S.Screen name="Gallery" component={GalleryScreen} />
       <S.Screen name="Notifications" component={NotificationsScreen} />
       <S.Screen name="Settings" component={SettingsScreen} />
+      <S.Screen name="AiHelper" component={AiHelperScreen} />
     </S.Navigator>
   );
 }
@@ -87,6 +89,7 @@ function ExploreStack() {
     <S.Navigator screenOptions={{ headerShown: false }}>
       <S.Screen name="ExploreMain" component={ExploreScreen} />
       <S.Screen name="MemberProfile" component={MemberProfileScreen} />
+      <S.Screen name="AiHelper" component={AiHelperScreen} />
     </S.Navigator>
   );
 }
@@ -109,6 +112,7 @@ function ProfileStack() {
     <S.Navigator screenOptions={{ headerShown: false }}>
       <S.Screen name="ProfileMain" component={ProfileScreen} />
       <S.Screen name="Settings" component={SettingsScreen} />
+      <S.Screen name="AiHelper" component={AiHelperScreen} />
     </S.Navigator>
   );
 }

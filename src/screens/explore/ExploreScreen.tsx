@@ -4,7 +4,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, RefreshCon
 import { Image } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Compass, TrendingUp, Users, Hash, Newspaper, RefreshCw, CalendarDays } from 'lucide-react-native';
+import { Compass, TrendingUp, Users, Hash, Newspaper, RefreshCw, CalendarDays, Sparkles } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { fetchExploreStats } from '../../api/explore';
 import { fetchNews, NewsItem } from '../../api/news';
@@ -136,6 +136,29 @@ export default function ExploreScreen() {
         <Text style={{ color: C.text, fontFamily: lang === 'od' ? 'NotoSansOriya-Bold' : undefined, flex: 1, ...typography.heading }}>
           {t('explore', 'title')}
         </Text>
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('AiHelper');
+          }}
+          accessibilityLabel={t('aiHelper', 'title')}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            paddingHorizontal: spacing.md,
+            height: 36,
+            borderRadius: radius.full,
+            backgroundColor: C.primary + '15',
+            borderWidth: 1,
+            borderColor: C.primary + '40',
+          }}
+        >
+          <Sparkles size={16} color={C.primary} />
+          <Text style={{ color: C.primary, fontFamily: lang === 'od' ? 'NotoSansOriya-Bold' : undefined, ...typography.caption, fontWeight: '700' }}>
+            {t('aiHelper', 'shortLabel')}
+          </Text>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={handleRefresh}
           disabled={refreshing}

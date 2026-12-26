@@ -13,7 +13,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle } from 'lucide-react-native';
+import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles } from 'lucide-react-native';
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -307,6 +307,30 @@ export default function SettingsScreen() {
         </View>
 
         <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, paddingHorizontal: spacing.lg }}>
+          {/* AI Helper Bot */}
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              navigation.navigate('AiHelper');
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: spacing.md + 2,
+              borderBottomWidth: 1,
+              borderBottomColor: C.border,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Sparkles size={20} color={C.primary} />
+              <Text style={{ color: C.text, ...typography.label }}>
+                {t('aiHelper', 'title')}
+              </Text>
+            </View>
+            <ChevronRight size={16} color={C.textFaint} />
+          </TouchableOpacity>
+
           {/* WhatsApp Support link */}
           <TouchableOpacity
             onPress={handleSupportPress}
