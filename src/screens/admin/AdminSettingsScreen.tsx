@@ -182,6 +182,35 @@ export default function AdminSettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }}>
+        {/* Biometric Lock card — placed at top so immediately visible */}
+        <TouchableOpacity
+          onPress={() => handleToggleBiometric(!biometricOn)}
+          disabled={biometricBusy}
+          activeOpacity={0.7}
+          style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg, ...shadow.card }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
+              <Fingerprint size={22} color={C.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, fontFamily: fontBold, ...typography.bodyEmphasis }}>
+                  {t('biometric', 'toggleTitle')}
+                </Text>
+                <Text style={{ color: C.textMuted, fontFamily: fontRegular, ...typography.caption }}>
+                  {t('biometric', 'toggleDesc')}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={biometricOn}
+              disabled={biometricBusy}
+              onValueChange={handleToggleBiometric}
+              trackColor={{ false: C.borderLight, true: C.primary }}
+              thumbColor={Platform.OS === 'android' ? C.card : undefined}
+            />
+          </View>
+        </TouchableOpacity>
+
         {/* Account info card */}
         <View style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg, ...shadow.card }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
@@ -379,29 +408,6 @@ export default function AdminSettingsScreen() {
           />
 
           <Button variant="primary" label={t('common', 'save')} onPress={handleSave} loading={saving} />
-        </View>
-
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.lg, ...shadow.card }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
-              <Fingerprint size={20} color={C.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontFamily: fontBold, ...typography.bodyEmphasis }}>
-                  {t('biometric', 'toggleTitle')}
-                </Text>
-                <Text style={{ color: C.textMuted, fontFamily: fontRegular, ...typography.caption }}>
-                  {t('biometric', 'toggleDesc')}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={biometricOn}
-              disabled={biometricBusy}
-              onValueChange={handleToggleBiometric}
-              trackColor={{ false: C.borderLight, true: C.primary }}
-              thumbColor={Platform.OS === 'android' ? C.card : undefined}
-            />
-          </View>
         </View>
       </ScrollView>
     </View>

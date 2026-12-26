@@ -17,6 +17,7 @@ import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles, 
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import Constants from 'expo-constants';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../config/constants';
 import {
   disableBiometricLock,
@@ -158,8 +159,47 @@ export default function SettingsScreen() {
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl + spacing.sm }}
-        stickyHeaderIndices={[0, 2, 4, 6, 8]}
       >
+        {/* SECTION 0: SECURITY (Biometric Lock — placed at top so immediately visible) */}
+        <View style={{ backgroundColor: C.bg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
+          <Text style={{ color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase', ...typography.caption, fontWeight: '700' }}>
+            {t('biometric', 'toggleTitle')}
+          </Text>
+        </View>
+
+        <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, paddingHorizontal: spacing.lg }}>
+          <TouchableOpacity
+            onPress={() => handleToggleBiometric(!biometricOn)}
+            disabled={biometricBusy}
+            activeOpacity={0.7}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: spacing.md,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
+              <Fingerprint size={22} color={C.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, ...typography.label }}>
+                  {t('biometric', 'toggleTitle')}
+                </Text>
+                <Text style={{ color: C.textMuted, ...typography.caption }}>
+                  {t('biometric', 'toggleDesc')}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={biometricOn}
+              disabled={biometricBusy}
+              onValueChange={handleToggleBiometric}
+              trackColor={{ false: C.borderLight, true: C.primary }}
+              thumbColor={Platform.OS === 'android' ? C.card : undefined}
+            />
+          </TouchableOpacity>
+        </View>
+
         {/* SECTION 1: PREFERENCES */}
         <View style={{ backgroundColor: C.bg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
           <Text style={{ color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase', ...typography.caption, fontWeight: '700' }}>
@@ -443,35 +483,6 @@ export default function SettingsScreen() {
         </View>
 
         <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, paddingHorizontal: spacing.lg }}>
-          {/* Opt-in hardware-backed Biometric Lock */}
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: spacing.md,
-            borderBottomWidth: 1,
-            borderBottomColor: C.border,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, paddingRight: spacing.md }}>
-              <Fingerprint size={20} color={C.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, ...typography.label }}>
-                  {t('biometric', 'toggleTitle')}
-                </Text>
-                <Text style={{ color: C.textMuted, ...typography.caption }}>
-                  {t('biometric', 'toggleDesc')}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={biometricOn}
-              disabled={biometricBusy}
-              onValueChange={handleToggleBiometric}
-              trackColor={{ false: C.borderLight, true: C.primary }}
-              thumbColor={Platform.OS === 'android' ? C.card : undefined}
-            />
-          </View>
-
           {/* Logout Button — kept as a bespoke destructive-styled row (not the shared
               <Button> primitive): it needs the error/red identity to read as a
               destructive action, which Button's primary/secondary/pill variants
@@ -501,7 +512,7 @@ export default function SettingsScreen() {
         {/* Version Info Footer */}
         <View style={{ alignItems: 'center', marginTop: spacing.xxl, paddingHorizontal: spacing.xl }}>
           <Text style={{ color: C.textFaint, textAlign: 'center', ...typography.caption }}>
-            Version 1.0.0 (Build 12)
+            Version {Constants.expoConfig?.version || '1.0.2'}
           </Text>
           <Text style={{ color: C.textFaint, textAlign: 'center', marginTop: spacing.xs, fontFamily: lang === 'od' ? 'NotoSansOriya' : undefined, ...typography.caption }}>
             {t('settings', 'footerName')}
