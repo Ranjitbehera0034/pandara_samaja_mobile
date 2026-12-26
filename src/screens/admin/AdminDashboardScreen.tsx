@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Users, Flag, ShieldCheck, LogOut, ChevronRight, History, Heart, Newspaper, Megaphone, Wallet, Settings as SettingsIcon, Award, PieChart, TrendingUp, Radio, Download, Briefcase, AlertTriangle, GraduationCap, Mic2 } from 'lucide-react-native';
+import { Users, Flag, ShieldCheck, LogOut, ChevronRight, History, Heart, Newspaper, Megaphone, Wallet, Settings as SettingsIcon, Award, PieChart, TrendingUp, Radio, Download, Briefcase, AlertTriangle, GraduationCap, Mic2, Sparkles } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -46,6 +46,13 @@ export default function AdminDashboardScreen() {
   };
 
   const cards = [
+    {
+      key: 'aiAssistant',
+      icon: <Sparkles size={24} color={C.primary} />,
+      title: t('adminAi', 'cardTitle'),
+      desc: t('adminAi', 'cardDesc'),
+      onPress: () => navigateTo('AdminAiAssistant'),
+    },
     {
       key: 'members',
       icon: <Users size={24} color={C.primary} />,

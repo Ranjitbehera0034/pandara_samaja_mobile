@@ -33,6 +33,8 @@ import AdminCourseLessonsScreen from '../screens/admin/AdminCourseLessonsScreen'
 import AdminCourseLessonSubmissionsScreen from '../screens/admin/AdminCourseLessonSubmissionsScreen';
 import AdminSongContestsScreen from '../screens/admin/AdminSongContestsScreen';
 import AdminSongContestEntriesScreen from '../screens/admin/AdminSongContestEntriesScreen';
+import AdminAiAssistantScreen from '../screens/admin/AdminAiAssistantScreen';
+import AdminAiFeedbackScreen from '../screens/admin/AdminAiFeedbackScreen';
 import { Leader } from '../api/admin';
 import { FamilyMember } from '../types';
 
@@ -69,6 +71,8 @@ export type AdminStackParams = {
   AdminCourseLessonSubmissions: undefined;
   AdminSongContests: undefined;
   AdminSongContestEntries: { contestId: string | number; contestTitle: string };
+  AdminAiAssistant: undefined;
+  AdminAiFeedback: undefined;
 };
 
 const Stack = createStackNavigator<AdminStackParams>();
@@ -108,6 +112,8 @@ export default function AdminStack() {
       <Stack.Screen name="AdminCourseLessonSubmissions" component={AdminCourseLessonSubmissionsScreen} />
       <Stack.Screen name="AdminSongContests" component={AdminSongContestsScreen} />
       <Stack.Screen name="AdminSongContestEntries" component={AdminSongContestEntriesScreen} />
+      <Stack.Screen name="AdminAiAssistant" component={AdminAiAssistantScreen} />
+      <Stack.Screen name="AdminAiFeedback" component={AdminAiFeedbackScreen} />
     </Stack.Navigator>
   );
 }
