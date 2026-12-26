@@ -7,6 +7,7 @@ export const PORTAL_API_URL = `${API_URL}/portal`;
 const SERVER_ROOT_URL = API_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
 export const PRIVACY_POLICY_URL = `${SERVER_ROOT_URL}/privacy-policy`;
 export const TERMS_OF_SERVICE_URL = `${SERVER_ROOT_URL}/terms-of-service`;
+export const DELETE_ACCOUNT_URL = `${SERVER_ROOT_URL}/delete-account`;
 
 // Separate service (own repo/deployment) — not part of the main backend.
 export const NEWS_API_URL = process.env.EXPO_PUBLIC_NEWS_API_URL || 'http://localhost:7000';

@@ -13,12 +13,12 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles, Fingerprint } from 'lucide-react-native';
+import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles, Fingerprint, Trash2 } from 'lucide-react-native';
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import Constants from 'expo-constants';
-import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../config/constants';
+import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL, DELETE_ACCOUNT_URL } from '../../config/constants';
 import {
   disableBiometricLock,
   enableBiometricLock,
@@ -506,6 +506,27 @@ export default function SettingsScreen() {
             <Text style={{ color: C.error, ...typography.label, fontWeight: '700' }}>
               {t('settings', 'logoutButton')}
             </Text>
+          </TouchableOpacity>
+
+          {/* In-app Account & Data Deletion link (Google Play Account Deletion policy) */}
+          <TouchableOpacity
+            onPress={() => handleOpenLegalUrl(DELETE_ACCOUNT_URL)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingVertical: spacing.md + 2,
+              borderTopWidth: 1,
+              borderTopColor: C.border,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Trash2 size={18} color={C.error} />
+              <Text style={{ color: C.error, ...typography.label }}>
+                {t('settings', 'deleteAccount')}
+              </Text>
+            </View>
+            <ChevronRight size={16} color={C.textFaint} />
           </TouchableOpacity>
         </View>
 
