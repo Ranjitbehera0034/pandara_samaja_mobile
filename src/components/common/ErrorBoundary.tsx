@@ -43,17 +43,22 @@ export default class ErrorBoundary extends React.Component<Props, State> {
       }
       return (
         <View style={{ flex: 1, backgroundColor: '#0f172a', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '600', textAlign: 'center', marginBottom: 8 }}>
+          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '600', textAlign: 'center', marginBottom: 4 }}>
             Something went wrong
+          </Text>
+          <Text style={{ color: '#cbd5e1', fontSize: 15, textAlign: 'center', marginBottom: 10 }}>
+            କିଛି ତ୍ରୁଟି ହୋଇଗଲା
           </Text>
           <Text style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', marginBottom: 24 }}>
             {this.state.error.message || 'An unexpected error occurred.'}
           </Text>
           <TouchableOpacity
             onPress={() => this.setState({ error: null })}
+            accessibilityRole="button"
+            accessibilityLabel="Try Again"
             style={{ backgroundColor: '#2563eb', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Try Again</Text>
+            <Text style={{ color: '#fff', fontWeight: '600' }}>Try Again / ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ</Text>
           </TouchableOpacity>
         </View>
       );

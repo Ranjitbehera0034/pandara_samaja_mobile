@@ -145,6 +145,9 @@ export default function SettingsScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             navigation.goBack();
           }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common', 'back')}
+          hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
           style={{ paddingVertical: spacing.xs }}
         >
           <Text style={{ color: C.primaryLight, ...typography.label }}>
@@ -172,6 +175,9 @@ export default function SettingsScreen() {
             onPress={() => handleToggleBiometric(!biometricOn)}
             disabled={biometricBusy}
             activeOpacity={0.7}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: biometricOn, disabled: biometricBusy }}
+            accessibilityLabel={t('biometric', 'toggleTitle')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -395,6 +401,8 @@ export default function SettingsScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               navigation.navigate('AiHelper');
             }}
+            accessibilityRole="button"
+            accessibilityLabel={t('aiHelper', 'title')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -416,6 +424,8 @@ export default function SettingsScreen() {
           {/* WhatsApp Support link */}
           <TouchableOpacity
             onPress={handleSupportPress}
+            accessibilityRole="link"
+            accessibilityLabel={t('settings', 'whatsappSupport')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -437,6 +447,8 @@ export default function SettingsScreen() {
           {/* Privacy Policy */}
           <TouchableOpacity
             onPress={() => handleOpenLegalUrl(PRIVACY_POLICY_URL)}
+            accessibilityRole="link"
+            accessibilityLabel={t('settings', 'privacyPolicy')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -458,6 +470,8 @@ export default function SettingsScreen() {
           {/* Terms of Service */}
           <TouchableOpacity
             onPress={() => handleOpenLegalUrl(TERMS_OF_SERVICE_URL)}
+            accessibilityRole="link"
+            accessibilityLabel={t('settings', 'termsOfService')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -489,6 +503,8 @@ export default function SettingsScreen() {
               can't express (they only offer primary-blue or transparent/bordered). */}
           <TouchableOpacity
             onPress={handleLogoutPress}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings', 'logoutButton')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -511,6 +527,8 @@ export default function SettingsScreen() {
           {/* In-app Account & Data Deletion link (Google Play Account Deletion policy) */}
           <TouchableOpacity
             onPress={() => handleOpenLegalUrl(DELETE_ACCOUNT_URL)}
+            accessibilityRole="link"
+            accessibilityLabel={t('settings', 'deleteAccount')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',

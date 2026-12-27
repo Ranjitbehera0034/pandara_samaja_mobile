@@ -8,7 +8,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { STORAGE_KEYS } from '../config/constants';
 import { storage } from '../utils/secureStorage';
-import { adminAuthEventEmitter } from '../api/adminClient';
+import { adminAuthEventEmitter, setCachedAdminToken } from '../api/adminClient';
 import * as adminApi from '../api/admin';
 import { AdminUser } from '../api/admin';
 import { FirebaseRecaptcha, FirebaseRecaptchaRef } from '../components/common/FirebaseRecaptcha';
@@ -103,6 +103,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             throw new Error(res.message || 'OTP verification failed on server');
           }
 
+          setCachedAdminToken(res.token);
           setAdminUser(res.user);
           setAdminToken(res.token);
           await Promise.all([
@@ -160,6 +161,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ]);
 
         if (savedUser) setAdminUser(JSON.parse(savedUser));
+        setCachedAdminToken(savedToken);
         if (savedToken) setAdminToken(savedToken);
       } catch (e) {
         console.error('[ADMIN_AUTH] Failed to load stored auth:', e);
@@ -248,6 +250,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const logout = async () => {
+    setCachedAdminToken(null);
     setAdminUser(null);
     setAdminToken(null);
     await Promise.all([

@@ -342,7 +342,7 @@ export default function StoryViewer({ visible, stories, currentMemberId, onClose
               resizeMode={ResizeMode.CONTAIN}
               shouldPlay={!isPaused}
               isLooping={false}
-              onError={(e) => console.log('Video error:', e)}
+              onError={(e) => { if (__DEV__) console.log('Video error:', e); }}
             />
           ) : (
             <Image

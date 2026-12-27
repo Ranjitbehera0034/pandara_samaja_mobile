@@ -207,6 +207,8 @@ export default function LoginScreen() {
             group instead of separate 1:1 WhatsApp deep links). */}
         <TouchableOpacity
           onPress={handleJoinWhatsappGroup}
+          accessibilityRole="link"
+          accessibilityLabel={t('auth', 'joinGroupTitle')}
           className="flex-row items-center"
           style={{
             marginTop: spacing.xl,
@@ -240,6 +242,9 @@ export default function LoginScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             navigation.navigate('FindMembership');
           }}
+          accessibilityRole="button"
+          accessibilityLabel={t('auth', 'findMembershipLinkLabel')}
+          hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
           style={{ marginTop: spacing.lg, alignItems: 'center', paddingVertical: spacing.sm }}
         >
           <Text style={{ color: colors.primary, fontFamily: fontBold, ...typography.caption, fontWeight: '700' }}>
@@ -275,6 +280,9 @@ export default function LoginScreen() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             navigation.navigate('AdminLogin');
           }}
+          accessibilityRole="button"
+          accessibilityLabel={t('admin', 'entryLinkLabel')}
+          hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
           style={{ marginTop: spacing.lg, alignItems: 'center', paddingVertical: spacing.sm }}
         >
           <Text style={{ color: colors.textFaint, fontFamily: fontRegular, ...typography.caption }}>

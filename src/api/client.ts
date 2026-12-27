@@ -11,9 +11,21 @@ const client = axios.create({
   },
 });
 
+// In-memory JWT cache to avoid hitting Android Keystore / SecureStore disk I/O
+// on every single API request. Updated by AuthContext and cleared on 401/logout.
+let cachedPortalToken: string | null | undefined = undefined;
+
+export const setCachedPortalToken = (token: string | null) => {
+  cachedPortalToken = token;
+};
+
 // Attach JWT token to every request
 client.interceptors.request.use(async (config) => {
-  const token = await storage.getItem(STORAGE_KEYS.PORTAL_TOKEN);
+  let token = cachedPortalToken;
+  if (token === undefined) {
+    token = await storage.getItem(STORAGE_KEYS.PORTAL_TOKEN);
+    cachedPortalToken = token;
+  }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -26,6 +38,7 @@ client.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       // Clear auth and force re-login
+      cachedPortalToken = null;
       try {
         await storage.removeItem(STORAGE_KEYS.PORTAL_TOKEN);
         await storage.removeItem(STORAGE_KEYS.PORTAL_MEMBER);

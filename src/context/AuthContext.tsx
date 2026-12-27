@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 import { STORAGE_KEYS } from '../config/constants';
 import { storage } from '../utils/secureStorage';
 import { Member, LoggedUser } from '../types';
-import client, { authEventEmitter } from '../api/client';
+import client, { authEventEmitter, setCachedPortalToken } from '../api/client';
+import { useLanguage } from './LanguageContext';
 import { FirebaseRecaptcha, FirebaseRecaptchaRef } from '../components/common/FirebaseRecaptcha';
 import { registerForPushNotificationsAsync, clearPushToken } from '../utils/pushNotifications';
 import { clearBiometricLock } from '../utils/biometricAuth';
@@ -30,6 +31,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useLanguage();
   const [member, setMember] = useState<Member | null>(null);
   const [user, setUser] = useState<LoggedUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -63,11 +65,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleRecaptchaEvent = async (event: any) => {
     switch (event.type) {
       case 'ready':
-        console.log('[RECAPTCHA] WebView Ready');
+        if (__DEV__) console.log('[RECAPTCHA] WebView Ready');
         isRecaptchaReady.current = true;
         if (pendingOtpRequest.current) {
           const formattedMobile = `+91${pendingOtpRequest.current.mobile.replace(/\D/g, '')}`;
-          console.log('[RECAPTCHA] Sending OTP to:', formattedMobile);
+          if (__DEV__) console.log('[RECAPTCHA] Sending OTP');
           recaptchaRef.current?.injectMessage({
             type: 'sendOtp',
             phoneNumber: formattedMobile,
@@ -76,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         break;
 
       case 'otpSent':
-        console.log('[RECAPTCHA] OTP Sent successfully');
+        if (__DEV__) console.log('[RECAPTCHA] OTP Sent successfully');
         setIsRecaptchaVisible(false);
         if (pendingOtpRequest.current) {
           pendingOtpRequest.current.resolve({ useFirebase: true });
@@ -85,7 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       case 'sendOtpError':
         console.error('[RECAPTCHA] Send OTP Error:', event.message);
-        Alert.alert('Firebase Error', event.message || 'Failed to send OTP. Please check your credentials and try again.');
+        Alert.alert(t('common', 'errorTitle'), event.message || t('auth', 'sendOtpError'));
         setIsRecaptchaVisible(false);
         if (pendingOtpRequest.current) {
           pendingOtpRequest.current.reject(new Error(event.message || 'Failed to send OTP'));
@@ -94,7 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         break;
 
       case 'otpVerified':
-        console.log('[RECAPTCHA] OTP Verified. ID Token received.');
+        if (__DEV__) console.log('[RECAPTCHA] OTP Verified.');
         const idToken = event.idToken;
         try {
           const reqMetadata = pendingVerifyRequest.current || pendingOtpRequest.current;
@@ -137,7 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       case 'error':
         console.error('[RECAPTCHA] Internal WebView error:', event.message);
-        Alert.alert('WebView Error', event.message || 'Verification initialization error.');
+        Alert.alert(t('common', 'errorTitle'), event.message || t('auth', 'sendOtpError'));
         if (pendingOtpRequest.current) {
           pendingOtpRequest.current.reject(new Error(event.message || 'Verification initialization error'));
           pendingOtpRequest.current = null;
@@ -167,6 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (savedMember) setMember(JSON.parse(savedMember));
         if (savedUser) setUser(JSON.parse(savedUser));
+        setCachedPortalToken(savedToken);
         if (savedToken) setToken(savedToken);
       } catch (e) {
         console.error('[AUTH] Failed to load stored auth:', e);
@@ -192,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .then(async (res) => {
         if (cancelled || !res.data?.success) return;
         const newToken = res.data.token;
+        setCachedPortalToken(newToken);
         setToken(newToken);
         await storage.setItem(STORAGE_KEYS.PORTAL_TOKEN, newToken);
 
@@ -249,6 +253,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const userData = data.loggedInUser || { name: memberData.name, relation: 'Head' };
     const jwtToken = data.token;
 
+    setCachedPortalToken(jwtToken);
     setMember(memberData);
     setUser(userData);
     setToken(jwtToken);
@@ -290,7 +295,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // send now instead of waiting for a 'ready' that won't come again.
       if (isRecaptchaReady.current) {
         const formattedMobile = `+91${mobile.replace(/\D/g, '')}`;
-        console.log('[RECAPTCHA] Already ready — sending OTP to:', formattedMobile);
+        if (__DEV__) console.log('[RECAPTCHA] Already ready — sending OTP');
         recaptchaRef.current?.injectMessage({
           type: 'sendOtp',
           phoneNumber: formattedMobile,
@@ -333,6 +338,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // the request with; failure here must never block logout itself.
     clearPushToken();
 
+    setCachedPortalToken(null);
     setMember(null);
     setUser(null);
     setToken(null);

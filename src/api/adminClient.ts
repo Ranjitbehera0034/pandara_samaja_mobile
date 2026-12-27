@@ -16,9 +16,20 @@ const adminClient = axios.create({
   },
 });
 
+// In-memory admin JWT cache to avoid hitting SecureStore disk I/O on every request.
+let cachedAdminToken: string | null | undefined = undefined;
+
+export const setCachedAdminToken = (token: string | null) => {
+  cachedAdminToken = token;
+};
+
 // Attach admin JWT token to every request
 adminClient.interceptors.request.use(async (config) => {
-  const token = await storage.getItem(STORAGE_KEYS.ADMIN_TOKEN);
+  let token = cachedAdminToken;
+  if (token === undefined) {
+    token = await storage.getItem(STORAGE_KEYS.ADMIN_TOKEN);
+    cachedAdminToken = token;
+  }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -31,6 +42,7 @@ adminClient.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       // Clear admin auth and force re-login
+      cachedAdminToken = null;
       try {
         await storage.removeItem(STORAGE_KEYS.ADMIN_TOKEN);
         await storage.removeItem(STORAGE_KEYS.ADMIN_USER);

@@ -69,15 +69,15 @@ export const useSocket = (handlers: SocketHandlers, options: UseSocketOptions = 
       socketRef.current = socket;
 
       socket.on('connect', () => {
-        console.log('[SOCKET] Connected:', socket.id);
+        if (__DEV__) console.log('[SOCKET] Connected:', socket.id);
       });
 
       socket.on('disconnect', (reason) => {
-        console.log('[SOCKET] Disconnected:', reason);
+        if (__DEV__) console.log('[SOCKET] Disconnected:', reason);
       });
 
       socket.on('connect_error', (err) => {
-        console.error('[SOCKET] Connection error:', err.message);
+        if (__DEV__) console.error('[SOCKET] Connection error:', err.message);
       });
 
       // Feed events

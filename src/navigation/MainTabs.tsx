@@ -153,13 +153,21 @@ export default function MainTabs() {
       <Tab.Screen
         name="Feed"
         component={FeedStack}
-        options={{ tabBarIcon: ({ color }) => <Home size={22} color={color} />, tabBarLabel: t('nav', 'home') }}
+        options={{
+          tabBarIcon: ({ color }) => <Home size={22} color={color} />,
+          tabBarLabel: t('nav', 'home'),
+          tabBarAccessibilityLabel: t('nav', 'home'),
+        }}
         listeners={{ tabPress: handleTabPress }}
       />
       <Tab.Screen
         name="Explore"
         component={ExploreStack}
-        options={{ tabBarIcon: ({ color }) => <Compass size={22} color={color} />, tabBarLabel: t('nav', 'explore') }}
+        options={{
+          tabBarIcon: ({ color }) => <Compass size={22} color={color} />,
+          tabBarLabel: t('nav', 'explore'),
+          tabBarAccessibilityLabel: t('nav', 'explore'),
+        }}
         listeners={{ tabPress: handleTabPress }}
       />
       <Tab.Screen
@@ -168,6 +176,7 @@ export default function MainTabs() {
         options={{
           tabBarIcon: ({ color }) => <MessageSquare size={22} color={color} />,
           tabBarLabel: t('nav', 'messages'),
+          tabBarAccessibilityLabel: t('nav', 'messages'),
           tabBarBadge: unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : undefined,
           tabBarBadgeStyle: { fontSize: 10, minWidth: 16, height: 16, lineHeight: 16 },
         }}
@@ -176,13 +185,21 @@ export default function MainTabs() {
       <Tab.Screen
         name="Members"
         component={MembersStack}
-        options={{ tabBarIcon: ({ color }) => <Users size={22} color={color} />, tabBarLabel: t('nav', 'members') }}
+        options={{
+          tabBarIcon: ({ color }) => <Users size={22} color={color} />,
+          tabBarLabel: t('nav', 'members'),
+          tabBarAccessibilityLabel: t('nav', 'members'),
+        }}
         listeners={{ tabPress: handleTabPress }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileStack}
-        options={{ tabBarIcon: ({ color }) => <User size={22} color={color} />, tabBarLabel: t('nav', 'profile') }}
+        options={{
+          tabBarIcon: ({ color }) => <User size={22} color={color} />,
+          tabBarLabel: t('nav', 'profile'),
+          tabBarAccessibilityLabel: t('nav', 'profile'),
+        }}
         listeners={{ tabPress: handleTabPress }}
       />
     </Tab.Navigator>

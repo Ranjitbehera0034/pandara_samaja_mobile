@@ -252,6 +252,9 @@ export default function AiHelperScreen() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               navigation.goBack();
             }}
+            accessibilityRole="button"
+            accessibilityLabel={t('common', 'back')}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={{ padding: spacing.xs }}
           >
             <ArrowLeft size={22} color={C.text} />
@@ -474,6 +477,9 @@ export default function AiHelperScreen() {
         <TouchableOpacity
           onPress={() => handleSend()}
           disabled={sending || !input.trim()}
+          accessibilityRole="button"
+          accessibilityLabel={t('aiHelper', 'inputPlaceholder')}
+          accessibilityState={{ disabled: sending || !input.trim() }}
           style={{
             width: 44,
             height: 44,

@@ -175,7 +175,13 @@ export default function AdminSettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
-        <TouchableOpacity onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); navigation.goBack(); }} style={{ padding: spacing.xs, borderRadius: radius.full, backgroundColor: C.card }}>
+        <TouchableOpacity
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); navigation.goBack(); }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common', 'back')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={{ padding: spacing.xs, borderRadius: radius.full, backgroundColor: C.card }}
+        >
           <ArrowLeft size={20} color={C.text} />
         </TouchableOpacity>
         <Text style={{ color: C.text, fontFamily: fontBold, ...typography.heading }}>{t('admin', 'settingsTitle')}</Text>
@@ -187,6 +193,9 @@ export default function AdminSettingsScreen() {
           onPress={() => handleToggleBiometric(!biometricOn)}
           disabled={biometricBusy}
           activeOpacity={0.7}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: biometricOn, disabled: biometricBusy }}
+          accessibilityLabel={t('biometric', 'toggleTitle')}
           style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg, ...shadow.card }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
