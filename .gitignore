@@ -42,3 +42,6 @@ yarn-error.*
 /android
 /google-cloud-sdk
 google-cloud-cli-darwin-x86_64.tar.gz
+
+# Android Studio local project settings
+.idea/

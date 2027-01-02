@@ -3,7 +3,7 @@
     "name": "Pandara Samaja",
     "slug": "pandara-samaja",
     "scheme": "pandarasamaja",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -37,7 +37,10 @@
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "package": "in.nikhilaodishapandarasamaja.app",
       "googleServicesFile": "./google-services.json",
@@ -98,7 +101,8 @@
         {
           "android": {
             "buildArchs": [
-              "arm64-v8a"
+              "arm64-v8a",
+              "x86_64"
             ]
           }
         }
