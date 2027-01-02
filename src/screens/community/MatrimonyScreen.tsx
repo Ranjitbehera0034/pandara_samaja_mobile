@@ -1,3 +1,4 @@
+import { AdultAccess } from '../../components/Safety';
 // src/screens/community/MatrimonyScreen.tsx
 // Member-facing matrimony directory. Rebuilt against the redesigned
 // backend: matrimony is now a document-upload-and-review directory, not a
@@ -584,6 +585,10 @@ function StatusBadge({ status }: { status: MatrimonyApplication['status'] }) {
 //  Main screen
 // ════════════════════════════════════════════════
 export default function MatrimonyScreen() {
+  return <AdultAccess><Directory /></AdultAccess>;
+}
+
+function Directory() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { lang, t } = useLanguage();

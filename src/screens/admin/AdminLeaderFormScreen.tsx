@@ -132,11 +132,6 @@ export default function AdminLeaderFormScreen() {
         {
           text: t('profile', 'uploadNewPhoto'),
           onPress: async () => {
-            const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!permission.granted) {
-              Alert.alert(t('common', 'errorTitle'), t('profile', 'galleryPermissionDenied'));
-              return;
-            }
             const result = await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsEditing: true, aspect: [1, 1],
             });

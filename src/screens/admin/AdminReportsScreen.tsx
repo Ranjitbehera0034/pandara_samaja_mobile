@@ -1,3 +1,4 @@
+import SafetyQueue from '../../components/SafetyQueue';
 // src/screens/admin/AdminReportsScreen.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native';
@@ -177,6 +178,7 @@ export default function AdminReportsScreen() {
         </TouchableOpacity>
       </View>
 
+      <SafetyQueue />
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="large" color={C.primary} />

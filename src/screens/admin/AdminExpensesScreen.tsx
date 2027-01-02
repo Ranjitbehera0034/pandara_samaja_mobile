@@ -115,11 +115,6 @@ export default function AdminExpensesScreen() {
 
   const pickAttachment = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(t('common', 'errorTitle'), t('admin', 'expenseAttachmentPermissionError'));
-      return;
-    }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.8,

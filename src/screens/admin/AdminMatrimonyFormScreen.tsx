@@ -180,6 +180,10 @@ export default function AdminMatrimonyFormScreen() {
   };
 
   const handleSave = async () => {
+    if (!/^\d{2,3}$/.test(String(form.age)) || Number(form.age) < 18 || Number(form.age) > 120) {
+      Alert.alert(t('common', 'errorTitle'), 'Enter verified adult age (18–120).');
+      return;
+    }
     if (!form.name.trim()) {
       Alert.alert(t('common', 'errorTitle'), t('admin', 'matrimonyNameRequiredError'));
       return;

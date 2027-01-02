@@ -92,7 +92,7 @@ function RemarkModal({ visible, title, onClose, onSubmit, submitLabel, submittin
 
 function ApplicationDetailModal({ application, onClose, onApprove, onRequestCorrection, onReject, actingId }: {
   application: MatrimonyApplication | null; onClose: () => void;
-  onApprove: (a: MatrimonyApplication) => void;
+  onApprove: (a: MatrimonyApplication, age: number) => void;
   onRequestCorrection: (a: MatrimonyApplication) => void;
   onReject: (a: MatrimonyApplication) => void;
   actingId: string | number | null;
@@ -102,6 +102,8 @@ function ApplicationDetailModal({ application, onClose, onApprove, onRequestCorr
   const fontBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
   const fontRegular = lang === 'od' ? 'NotoSansOriya' : undefined;
 
+  const [age, setAge] = useState('');
+  useEffect(() => setAge(''), [application?.id]);
   if (!application) return null;
   const isActing = actingId === application.id;
   const isPending = application.status === 'pending';
@@ -157,11 +159,15 @@ function ApplicationDetailModal({ application, onClose, onApprove, onRequestCorr
 
           {(isPending || application.status === 'correction_needed') && (
             <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
+              <TextInput keyboardType="number-pad" value={age} onChangeText={setAge} maxLength={3}
+                placeholder={lang === "od" ? "ଯାଞ୍ଚ ହୋଇଥିବା ବୟସ (୧୮+)" : "Verified candidate age (18+)"}
+                placeholderTextColor={C.textFaint} style={{ color: C.text, padding: 12, borderWidth: 1, borderColor: C.textFaint }} />
               <Button
                 label={t('admin', 'applicationApproveButton')}
+                disabled={!/^\d+$/.test(age) || Number(age) < 18 || Number(age) > 120}
                 variant="primary"
                 loading={isActing}
-                onPress={() => onApprove(application)}
+                onPress={() => onApprove(application, Number(age))}
               />
               <Button
                 label={t('admin', 'applicationRequestCorrectionButton')}
@@ -247,10 +253,10 @@ export default function AdminMatrimonyApplicationsScreen() {
     });
   };
 
-  const doApprove = async (application: MatrimonyApplication) => {
+  const doApprove = async (application: MatrimonyApplication, age: number) => {
     setActingId(application.id);
     try {
-      const data = await adminApi.approveMatrimonyApplication(application.id);
+      const data = await adminApi.approveMatrimonyApplication(application.id, age);
       if (data.success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         replaceOrRemove(application.id, data.application);
@@ -268,14 +274,14 @@ export default function AdminMatrimonyApplicationsScreen() {
     }
   };
 
-  const handleApprove = (application: MatrimonyApplication) => {
+  const handleApprove = (application: MatrimonyApplication, age: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
       t('admin', 'confirmApproveApplicationTitle'),
       t('admin', 'confirmApproveApplicationMessage'),
       [
         { text: t('common', 'cancel'), style: 'cancel' },
-        { text: t('admin', 'applicationApproveButton'), onPress: () => doApprove(application) },
+        { text: t('admin', 'applicationApproveButton'), onPress: () => doApprove(application, age) },
       ]
     );
   };

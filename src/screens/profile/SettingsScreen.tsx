@@ -1,3 +1,4 @@
+import { RequestDeletion, ReportConcern } from '../../components/Safety';
 // src/screens/profile/SettingsScreen.tsx
 import React, { useEffect, useState } from 'react';
 import {
@@ -18,7 +19,7 @@ import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import Constants from 'expo-constants';
-import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL, DELETE_ACCOUNT_URL } from '../../config/constants';
+import { CHILD_SAFETY_URL, PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL, DELETE_ACCOUNT_URL } from '../../config/constants';
 import {
   disableBiometricLock,
   enableBiometricLock,
@@ -444,6 +445,11 @@ export default function SettingsScreen() {
             <ChevronRight size={16} color={C.textFaint} />
           </TouchableOpacity>
 
+          <ReportConcern />
+          <TouchableOpacity accessibilityRole="link" style={{ padding: 16 }} onPress={() => handleOpenLegalUrl(CHILD_SAFETY_URL)}>
+            <Text style={{ color: C.text }}>{lang === 'od' ? 'ଶିଶୁ ସୁରକ୍ଷା ମାନଦଣ୍ଡ' : 'Child Safety Standards'}</Text>
+          </TouchableOpacity>
+
           {/* Privacy Policy */}
           <TouchableOpacity
             onPress={() => handleOpenLegalUrl(PRIVACY_POLICY_URL)}
@@ -524,6 +530,7 @@ export default function SettingsScreen() {
             </Text>
           </TouchableOpacity>
 
+          <RequestDeletion />
           {/* In-app Account & Data Deletion link (Google Play Account Deletion policy) */}
           <TouchableOpacity
             onPress={() => handleOpenLegalUrl(DELETE_ACCOUNT_URL)}

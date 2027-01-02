@@ -5,6 +5,7 @@ export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:6000
 export const PORTAL_API_URL = `${API_URL}/portal`;
 
 const SERVER_ROOT_URL = API_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+export const CHILD_SAFETY_URL = `${SERVER_ROOT_URL}/child-safety`;
 export const PRIVACY_POLICY_URL = `${SERVER_ROOT_URL}/privacy-policy`;
 export const TERMS_OF_SERVICE_URL = `${SERVER_ROOT_URL}/terms-of-service`;
 export const DELETE_ACCOUNT_URL = `${SERVER_ROOT_URL}/delete-account`;

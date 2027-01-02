@@ -443,8 +443,8 @@ export const fetchAdminMatrimonyApplication = async (id: string | number) => {
 // body.gender is only ever needed as a fallback if the application's
 // stashed gender is somehow missing — normally omit it and let the backend
 // use the gender captured at submission time.
-export const approveMatrimonyApplication = async (id: string | number, gender?: string) => {
-  const res = await adminClient.post(`/admin/matrimony/applications/${id}/approve`, gender ? { gender } : {});
+export const approveMatrimonyApplication = async (id: string | number, age: number) => {
+  const res = await adminClient.post(`/admin/matrimony/applications/${id}/approve`, { age });
   return res.data as { success: boolean; message?: string; application: MatrimonyApplication; candidate?: MatrimonyCandidate };
 };
 
