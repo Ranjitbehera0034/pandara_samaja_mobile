@@ -2,12 +2,12 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  ScrollView, Alert, useWindowDimensions
+  ScrollView, Alert
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Edit2, Check, X, Camera, ChevronDown, ChevronUp, Users, Heart, Image as ImageIcon, Calendar, ShieldAlert, Award, Radio, Briefcase, GraduationCap, Mic2 } from 'lucide-react-native';
+import { Edit2, Check, X, Camera, ChevronDown, ChevronUp, Users } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -19,7 +19,6 @@ import * as membersApi from '../../api/members';
 export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
   const { member, user, updateProfilePhoto } = useAuth();
   const { colors: C, spacing, radius, typography, shadow } = useTheme();
   const { lang, t } = useLanguage();
@@ -209,51 +208,6 @@ export default function ProfileScreen() {
           <Text style={{ color: C.textMuted, marginTop: spacing.xs, ...typography.caption }}>
             {t('profile', 'mobilePrefix')} +91{user?.mobile || member?.mobile}
           </Text>
-        </View>
-
-        {/* 2x2 Family Hub Quick Links Grid */}
-        <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.lg }}>
-          <Text
-            style={{ color: C.textMuted, fontFamily: lang === 'od' ? 'NotoSansOriya' : undefined, marginBottom: spacing.sm + 2, marginLeft: spacing.xs, ...typography.caption, fontWeight: '700' }}
-            className="uppercase tracking-wider"
-          >
-            {t('profile', 'familyHubHeader')}
-          </Text>
-          <View style={{ gap: spacing.sm }} className="flex-row flex-wrap">
-            {[
-              { label: t('profile', 'familyTreeLabel'), icon: <Users size={20} color={C.primaryLight} />, screen: 'FamilyTree', desc: t('profile', 'familyTreeDesc') },
-              { label: t('profile', 'matrimonyLabel'), icon: <Heart size={20} color={C.female} />, screen: 'Matrimony', desc: t('profile', 'matrimonyDesc') },
-              { label: t('profile', 'familyAlbumsLabel'), icon: <ImageIcon size={20} color={C.accent} />, screen: 'FamilyAlbums', desc: t('profile', 'familyAlbumsDesc') },
-              { label: t('profile', 'familyEventsLabel'), icon: <Calendar size={20} color={C.success} />, screen: 'FamilyEvents', desc: t('profile', 'familyEventsDesc') },
-              { label: t('profile', 'leadersLabel'), icon: <Award size={20} color={C.warning} />, screen: 'Leaders', desc: t('profile', 'leadersDesc') },
-              { label: t('profile', 'liveStreamLabel'), icon: <Radio size={20} color={C.error} />, screen: 'LiveStream', desc: t('profile', 'liveStreamDesc') },
-              { label: t('profile', 'jobsLabel'), icon: <Briefcase size={20} color={C.primary} />, screen: 'Jobs', desc: t('profile', 'jobsDesc') },
-              { label: t('profile', 'coursesLabel'), icon: <GraduationCap size={20} color={C.success} />, screen: 'Courses', desc: t('profile', 'coursesDesc') },
-              { label: t('profile', 'songContestLabel'), icon: <Mic2 size={20} color={C.accent} />, screen: 'SongContest', desc: t('profile', 'songContestDesc') },
-            ].map(hub => (
-              <TouchableOpacity
-                key={hub.label}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  // These screens live in the Feed tab's nested stack, not
-                  // ProfileStack — navigate explicitly to the tab + nested
-                  // screen instead of relying on implicit cross-stack
-                  // bubbling, which is unreliable for some screens.
-                  navigation.navigate('Feed', { screen: hub.screen });
-                }}
-                style={{ width: (W - 40) / 2, backgroundColor: C.card, borderColor: C.border + '99', borderRadius: radius.lg, padding: spacing.lg, ...shadow.card }}
-                className="border flex-col justify-between"
-              >
-                <View style={{ backgroundColor: C.bg + '99', borderRadius: radius.md, marginBottom: spacing.md }} className="w-9 h-9 items-center justify-center">
-                  {hub.icon}
-                </View>
-                <View>
-                  <Text style={{ color: C.text, fontFamily: lang === 'od' ? 'NotoSansOriya-Bold' : undefined, ...typography.bodyEmphasis, fontWeight: '700' }}>{hub.label}</Text>
-                  <Text style={{ color: C.textFaint, fontFamily: lang === 'od' ? 'NotoSansOriya' : undefined, marginTop: spacing.xs, ...typography.caption }}>{hub.desc}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
 
         {/* Inline Address Details Edit */}

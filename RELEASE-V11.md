@@ -16,6 +16,10 @@ switches were removed.
 
 ## Detailed behaviour
 
+- Community shortcuts live on Home. Profile keeps the member card, photo,
+  address, household list and Settings. Notices has one link under View all.
+  The notification bell is for the member inbox. The AI helper is accessible
+  from Home and Explore, without another link in account settings.
 - Home displays four links initially and twelve when expanded. Large text and
   narrow screens switch to two columns. Failed requests keep previous in-memory
   results, and Retry reloads the data. A successful empty result clears its rows.

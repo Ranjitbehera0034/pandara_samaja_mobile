@@ -118,7 +118,6 @@ function ProfileStack() {
     <S.Navigator screenOptions={{ headerShown: false }}>
       <S.Screen name="ProfileMain" component={ProfileScreen} />
       <S.Screen name="Settings" component={SettingsScreen} />
-      <S.Screen name="AiHelper" component={AiHelperScreen} />
     </S.Navigator>
   );
 }

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, ActivityIndicator, Alert, TouchableOpacity, RefreshControl } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { Megaphone, Bell } from 'lucide-react-native';
+import { Bell } from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -463,16 +463,6 @@ export default function FeedScreen() {
           <Text numberOfLines={2} style={{ flexShrink: 1, color: colors.text, letterSpacing: 0.3, ...typography.title }}>{t('common', 'appName')}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <TouchableOpacity
-            accessibilityRole="button" accessibilityLabel={od ? 'ଘୋଷଣା' : 'Announcements'}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              navigation.navigate('Announcements');
-            }}
-            style={{ padding: spacing.md, backgroundColor: colors.card, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
-          >
-            <Megaphone size={20} color={colors.primaryLight} />
-          </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button" accessibilityLabel={t('nav', 'notifications')}
             onPress={() => {

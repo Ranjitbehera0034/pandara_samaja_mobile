@@ -54,6 +54,16 @@ function flatten(node) {
 const HomeServices = load('components/feed/HomeServices.tsx').default;
 const buttons = () => flatten(HomeServices()).filter(x => x.type === 'TouchableOpacity').map(x => x.props);
 const nav = read('navigation/MainTabs.tsx');
+const feedStack = nav.slice(nav.indexOf('function FeedStack'), nav.indexOf('function ExploreStack'));
+const profileStack = nav.slice(nav.indexOf('function ProfileStack'), nav.indexOf('export default function MainTabs'));
+const profile = read('screens/profile/ProfileScreen.tsx');
+const settingsSource = read('screens/profile/SettingsScreen.tsx');
+assert.ok(profile.includes("navigation.navigate('Settings')"));
+assert.match(profile, /familyMembersHeader/);
+assert.match(profile, /handleEditToggle/);
+assert.doesNotMatch(profile, /familyHubHeader/);
+assert.ok(!profile.includes("navigation.navigate('Feed'"));
+assert.ok(!read('screens/feed/FeedScreen.tsx').includes("navigation.navigate('Announcements'"));
 for (language of ['od', 'en']) {
   const [toggle,...first] = buttons();
   assert.equal(first.length, 4);
@@ -67,7 +77,13 @@ for (language of ['od', 'en']) {
   }
   assert.deepEqual(navigated.slice(0,4), ['Jobs','Events','Matrimony','FamilyTree']);
   assert.equal(new Set(navigated).size, 12);
-  for (const name of navigated) assert.ok(nav.includes('<S.Screen name="' + name + '"'), name);
+  for (const name of navigated) {
+    assert.ok(feedStack.includes('<S.Screen name="' + name + '"'), name);
+    assert.ok(!profileStack.includes('<S.Screen name="' + name + '"'), name);
+    for (const source of [profile, settingsSource]) {
+      assert.ok(!source.includes("'" + name + "'"), 'Duplicate profile shortcut to ' + name);
+    }
+  }
   collapse.onPress();
   assert.equal(buttons().length, 5);
 }
@@ -108,4 +124,4 @@ for (language of ['od', 'en']) {
   assert.notEqual(suffix, 'termsFooterSuffix');
   assert.equal(suffix.length === 0, language === 'en');
 }
-console.log('Home services, responsive layouts, bilingual labels, partial feeds and device settings passed');
+console.log('Home services, distinct Profile controls, responsive layouts, bilingual labels, partial feeds and device settings passed');
