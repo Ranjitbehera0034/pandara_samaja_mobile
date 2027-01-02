@@ -32,6 +32,15 @@
         "APP_VARIANT": "preview"
       }
     },
+    "alpha": {
+      "extends": "production",
+      "environment": "production",
+      "distribution": "store",
+      "channel": "alpha",
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
