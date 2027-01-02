@@ -66,6 +66,8 @@ export const mapPost = (p: any) => ({
 // Map announcement API response to Post type
 export const mapAnnouncement = (p: any) => ({
   id: `annc_${p.id}`,
+  title: p.title || '',
+  rawContent: p.content || '',
   authorId: 'admin',
   authorName: 'Pandara Samaja Admin',
   authorAvatar: 'https://cdn-icons-png.flaticon.com/512/9133/9133036.png',

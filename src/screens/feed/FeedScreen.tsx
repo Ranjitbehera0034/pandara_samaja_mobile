@@ -27,7 +27,8 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import DailyWelcome from '../../components/feed/DailyWelcome';
 import HomeServices from '../../components/feed/HomeServices';
-import { mergeHomeFeed } from '../../utils/homeFeed';
+import AnnouncementCard from '../../components/feed/AnnouncementCard';
+import { announcementRows, mergeHomeFeed } from '../../utils/homeFeed';
 
 // Feed skeleton list loader
 function FeedSkeleton({ colors, spacing, radius }: { colors: ReturnType<typeof useTheme>['colors']; spacing: ReturnType<typeof useTheme>['spacing']; radius: ReturnType<typeof useTheme>['radius'] }) {
@@ -94,8 +95,8 @@ export default function FeedScreen() {
 
       const fresh: Post[] | null = postsRes.status === 'fulfilled' && postsRes.value?.success &&
         Array.isArray(postsRes.value.posts) ? postsRes.value.posts.map(mapPost) : null;
-      const notices: Post[] | null = anncRes.status === 'fulfilled' && anncRes.value?.success &&
-        Array.isArray(anncRes.value.posts) ? anncRes.value.posts.map(mapAnnouncement) : null;
+      const notices = anncRes.status === 'fulfilled'
+        ? announcementRows(anncRes.value)?.map(mapAnnouncement) ?? null : null;
       const storyData: Story[] | null = storiesRes.status === 'fulfilled' && storiesRes.value?.success &&
         Array.isArray(storiesRes.value.stories) ? storiesRes.value.stories : null;
       setPartialLoad(!fresh || !notices || !storyData);
@@ -400,7 +401,7 @@ export default function FeedScreen() {
   }, [loadFeedData]);
 
   const renderPost = useCallback(({ item }: { item: Post }) => (
-    <PostCard
+    item.id.startsWith('annc_') ? <AnnouncementCard item={item} /> : <PostCard
       post={item}
       onLike={handleLikePost}
       onComment={handleCommentPost}

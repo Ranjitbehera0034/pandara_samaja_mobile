@@ -10,12 +10,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, Calendar, Megaphone, AlertCircle } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle } from 'lucide-react-native';
 import * as feedApi from '../../api/feed';
 import { mapAnnouncement } from '../../utils/feedUtils';
-import MediaGrid from '../../components/feed/MediaGrid';
-import MediaViewerModal from '../../components/feed/MediaViewerModal';
-import RichContent from '../../components/feed/RichContent';
+import AnnouncementCard from '../../components/feed/AnnouncementCard';
+import { announcementRows } from '../../utils/homeFeed';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -27,31 +26,15 @@ export default function AnnouncementsScreen() {
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [viewerMedia, setViewerMedia] = useState<any[] | null>(null);
-  const [viewerIndex, setViewerIndex] = useState(0);
-
   const fetchAnnouncementsData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setIsRefreshing(true);
     else setIsLoading(true);
 
     try {
       const res = await feedApi.fetchAnnouncements();
-      let rawPosts: any[] = [];
-
-      if (res && res.success && Array.isArray(res.posts)) {
-        rawPosts = res.posts;
-      } else if (Array.isArray(res)) {
-        rawPosts = res;
-      } else if (res && Array.isArray(res.data)) {
-        rawPosts = res.data;
-      }
-
-      // Map posts to Announcement structure with title and content
-      const mapped = rawPosts.map((p: any) => ({
-        ...mapAnnouncement(p),
-        title: p.title || t('announcements', 'defaultTitle'),
-        rawContent: p.content || '',
-      }));
+      const rows = announcementRows(res);
+      if (!rows) throw new Error('Invalid announcement response');
+      const mapped = rows.map(mapAnnouncement);
 
       // Sort descending by timestamp
       mapped.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -70,53 +53,7 @@ export default function AnnouncementsScreen() {
     fetchAnnouncementsData();
   }, [fetchAnnouncementsData]);
 
-  const renderAnnouncementCard = ({ item }: { item: any }) => {
-    const formattedDate = new Date(item.timestamp).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-
-    return (
-      <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.lg }}>
-        {/* Card Header */}
-        <View style={{ gap: spacing.md, marginBottom: spacing.lg }} className="flex-row items-center">
-          <View style={{ backgroundColor: colors.primary + '10', borderColor: colors.primaryLight + '20', borderRadius: radius.full }} className="w-10 h-10 items-center justify-center border">
-            <Megaphone size={16} color={colors.primaryLight} />
-          </View>
-          <View>
-            <Text style={{ color: colors.text, fontFamily: lang === 'od' ? 'NotoSansOriya-Bold' : undefined, ...typography.bodyEmphasis }}>
-              {t('announcements', 'officialUpdate')}
-            </Text>
-            <View style={{ gap: spacing.xs, marginTop: 2 }} className="flex-row items-center">
-              <Calendar size={12} color={colors.textMuted} />
-              <Text style={{ color: colors.textMuted, ...typography.caption }}>{formattedDate}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Title */}
-        <Text style={{ color: colors.text, fontFamily: lang === 'od' ? 'NotoSansOriya-Bold' : undefined, marginBottom: spacing.md, ...typography.title }}>
-          {item.title}
-        </Text>
-
-        {/* Content */}
-        <View style={{ marginBottom: spacing.lg }}>
-          <RichContent text={item.rawContent} />
-        </View>
-
-        {/* Media Grid */}
-        {item.media && item.media.length > 0 && (
-          <View style={{ borderTopColor: colors.border + '30', marginTop: spacing.sm, paddingTop: spacing.md }} className="border-t">
-            <MediaGrid
-              media={item.media}
-              onMediaPress={(index) => { setViewerMedia(item.media); setViewerIndex(index); }}
-            />
-          </View>
-        )}
-      </View>
-    );
-  };
+  const renderAnnouncementCard = ({ item }: { item: any }) => <AnnouncementCard item={item} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }} className="flex-1">
@@ -157,12 +94,6 @@ export default function AnnouncementsScreen() {
         />
       )}
 
-      <MediaViewerModal
-        visible={!!viewerMedia}
-        media={viewerMedia || []}
-        initialIndex={viewerIndex}
-        onClose={() => setViewerMedia(null)}
-      />
     </View>
   );
 }

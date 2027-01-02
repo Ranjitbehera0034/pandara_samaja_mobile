@@ -93,7 +93,15 @@ width = 320;
 assert.equal(buttons()[1].style.width, '50%');
 width = 410; fontScale = 1.5;
 assert.equal(buttons()[1].style.width, '50%');
-const { mergeHomeFeed } = load('utils/homeFeed.ts');
+const { mergeHomeFeed, announcementRows } = load('utils/homeFeed.ts');
+const noticeRows = [{ id: 23, title: 'Update', content: null, created_at: '2027-01-03' }];
+for (const result of [noticeRows, {success:true,posts:noticeRows}, {data:noticeRows}]) {
+  assert.deepEqual(announcementRows(result), noticeRows);
+}
+assert.deepEqual(announcementRows([]), []);
+for (const invalid of [{success:false,posts:[]}, undefined, {posts:{}}, [null]]) {
+  assert.equal(announcementRows(invalid), null);
+}
 const a = { id:'annc_1', timestamp:'2027-01-01' };
 const p = { id:'1', timestamp:'2027-01-02' };
 const latest = { id:'annc_2', timestamp:'2027-01-03' };
