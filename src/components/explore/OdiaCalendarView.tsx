@@ -7,13 +7,10 @@ import {
   BookOpen, Gift, PartyPopper, Flame, AlertTriangle,
 } from 'lucide-react-native';
 import { getPanchangForDate, PanchangDay } from '../../utils/panchang';
-import { useLocalDay } from '../../hooks/useLocalDay';
 import { festivalsForYear, Festival, FestivalIcon } from '../../data/odiaFestivals';
 import { FESTIVAL_IMAGES } from '../../data/festivalImages';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-
-
 
 const ICONS: Record<FestivalIcon, React.ComponentType<any>> = {
   Sun, Flag, Landmark, Sparkles, Heart, Music, BookOpen, Gift, PartyPopper, Flame,
@@ -33,24 +30,25 @@ function firstWeekday(year: number, month: number): number {
 }
 
 export default function OdiaCalendarView() {
-  const { colors: C, spacing, radius, typography } = useTheme();
+  const { colors: C, today, spacing, radius, typography } = useTheme();
   const { lang, t } = useLanguage();
   const fontFamily = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontFamilyBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
 
-  const today = useLocalDay();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth() + 1); // 1-12
+  // Follow the local day across midnight unless the member is browsing.
+  const [browsing, browse] = useState<Date | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const year = (browsing ?? today).getFullYear();
+  const month = (browsing ?? today).getMonth() + 1;
 
   const festivalsByDate = useMemo(() => {
-    const map: Record<string, Festival> = {};
-    for (const f of festivalsForYear(year)) map[f.date] = f;
+    const map: Record<string, Festival[]> = {};
+    for (const f of festivalsForYear(year)) (map[f.date] ??= []).push(f);
     return map;
   }, [year]);
 
   const monthFestivals = useMemo(
-    () => Object.values(festivalsByDate)
+    () => Object.values(festivalsByDate).flat()
       .filter((f) => f.date.slice(0, 7) === `${year}-${String(month).padStart(2, '0')}`)
       .sort((a, b) => a.date.localeCompare(b.date)),
     [festivalsByDate, year, month]
@@ -65,14 +63,15 @@ export default function OdiaCalendarView() {
     const [y, m, d] = selectedDay.split('-').map(Number);
     return getPanchangForDate(new Date(y, m - 1, d));
   }, [selectedDay]);
-  const selectedFestival = festivalsByDate[selectedDay];
+  const selectedEvents = festivalsByDate[selectedDay] ?? [];
+  const selectedFestival = selectedEvents[0];
 
   const goPrevMonth = () => {
-    if (month === 1) { setMonth(12); setYear((y) => y - 1); } else { setMonth((m) => m - 1); }
+    browse(new Date(year, month - 2, 1));
     setSelectedDate(null);
   };
   const goNextMonth = () => {
-    if (month === 12) { setMonth(1); setYear((y) => y + 1); } else { setMonth((m) => m + 1); }
+    browse(new Date(year, month, 1));
     setSelectedDate(null);
   };
 
@@ -121,25 +120,25 @@ export default function OdiaCalendarView() {
         {Array.from({ length: days }).map((_, i) => {
           const d = i + 1;
           const key = dateKey(d);
-          const festival = festivalsByDate[key];
+          const festival = festivalsByDate[key]?.[0];
           const isSelected = key === selectedDay;
           const Icon = festival ? ICONS[festival.icon] : null;
           return (
             <TouchableOpacity
               key={key}
-              onPress={() => setSelectedDate(key)}
+              onPress={() => { browse(new Date(year, month - 1, 1)); setSelectedDate(key); }}
               style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}
             >
               <View
                 style={{
                   flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md,
-                  backgroundColor: festival ? C.warning + '1a' : (isSelected ? C.primary + '1a' : 'transparent'),
-                  borderWidth: festival ? 1 : 0, borderColor: C.warning + '4d',
+                  backgroundColor: isSelected ? C.primary + '26' : (festival ? C.accent + '14' : 'transparent'),
+                  borderWidth: isSelected ? 1 : 0, borderColor: C.primary,
                 }}
               >
-                {Icon ? <Icon size={14} color={C.warning} /> : (
-                  <Text style={{ ...typography.body, color: isSelected ? C.primaryLight : C.text, fontWeight: isSelected ? '700' : '400' }}>{d}</Text>
-                )}
+                <Text style={{ ...typography.body, color: isSelected ? C.primaryLight : C.text,
+                  fontWeight: isSelected ? '700' : '400' }}>{d}</Text>
+                {Icon && <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: C.accent }} />}
               </View>
             </TouchableOpacity>
           );
@@ -169,11 +168,11 @@ export default function OdiaCalendarView() {
             <Text style={{ color: C.text, fontFamily: fontFamilyBold, ...typography.bodyEmphasis }}>
               {selectedDay} · {selectedPanchang.dayName} <Text style={{ color: C.textMuted, fontWeight: '400' }}>({selectedPanchang.dayNameEn})</Text>
             </Text>
-            {selectedFestival && (
-              <Text style={{ color: C.warning, fontFamily, ...typography.caption, fontWeight: '600' }}>
-                {selectedFestival.or} · {selectedFestival.en}{selectedFestival.uncertain ? ' ⚠' : ''}
+            {selectedEvents.map(event => (
+              <Text key={event.en} style={{ color: C.accent, fontFamily, ...typography.caption, fontWeight: '600' }}>
+                {event.or} · {event.en}{event.uncertain ? ' ⚠' : ''}
               </Text>
-            )}
+            ))}
           </View>
         </View>
 
@@ -205,8 +204,8 @@ export default function OdiaCalendarView() {
             const d = parseInt(f.date.slice(8, 10), 10);
             return (
               <TouchableOpacity
-                key={f.date}
-                onPress={() => setSelectedDate(f.date)}
+                key={f.date+f.en}
+                onPress={() => { browse(new Date(year, month - 1, 1)); setSelectedDate(f.date); }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs, borderBottomColor: C.border + '4d', borderBottomWidth: 1 }}
               >
                 <View style={{ width: 26, height: 26, borderRadius: radius.full, backgroundColor: C.warning + '1a', alignItems: 'center', justifyContent: 'center' }}>

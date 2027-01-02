@@ -7,7 +7,8 @@ from PIL import Image
 class Turntables(unittest.TestCase):
     def test_camera_views(self):
         art = Path(__file__).resolve().parents[2] / 'assets' / 'celebration'
-        for scene in ('lotus', 'chariot', 'lamp'):
+        for scene in ('lotus', 'chariot', 'lamp', 'heart', 'gift', 'moon', 'book', 'tree',
+                      'flag', 'star', 'globe', 'harvest', 'memory'):
             with self.subTest(scene=scene):
                 poster = Image.open(art / (scene + '.png')).convert('RGBA')
                 atlas = Image.open(art / (scene + '-turn.webp')).convert('RGBA')

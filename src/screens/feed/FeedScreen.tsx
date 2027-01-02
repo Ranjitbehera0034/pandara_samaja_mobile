@@ -25,9 +25,7 @@ import { compressVideo } from '../../utils/videoCompression';
 import { deleteTempFile } from '../../utils/tempFiles';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { useLocalDay } from '../../hooks/useLocalDay';
 import DailyWelcome from '../../components/feed/DailyWelcome';
-import { getTodayFestival, FESTIVAL_ACCENT_COLOR } from '../../data/odiaFestivals';
 
 // Feed skeleton list loader
 function FeedSkeleton({ colors, spacing, radius }: { colors: ReturnType<typeof useTheme>['colors']; spacing: ReturnType<typeof useTheme>['spacing']; radius: ReturnType<typeof useTheme>['radius'] }) {
@@ -60,10 +58,9 @@ export default function FeedScreen() {
   const route = useRoute<any>();
   const { member } = useAuth();
   const insets = useSafeAreaInsets();
-  const { colors, spacing, radius, typography } = useTheme();
+  const { colors, spacing, radius, typography, occasion: festival } = useTheme();
   const { t } = useLanguage();
-  const festival = getTodayFestival(useLocalDay());
-  const accent = festival?.color || FESTIVAL_ACCENT_COLOR;
+  const accent = colors.accent;
   const [posts, setPosts] = useState<Post[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
   const [isLoading, setIsLoading] = useState(true);

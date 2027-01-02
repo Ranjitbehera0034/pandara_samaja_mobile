@@ -16,6 +16,16 @@ const scenes = {
   lotus: [require('./lotus.ts').buildLotus, .49, .93, 3.8, 1.28],
   chariot: [require('./chariot.ts').buildChariot, .24, 1.46, 4.34, 1.55],
   lamp: [require('./lamp.ts').buildLamp, .25, 1.40, 3.92, 1.26],
+  flag: [require('./national.ts').buildFlag, .2, 1.4, 3.98, 1.32],
+  memory: [require('./national.ts').buildCandle, .22, 1.35, 3.86, 1.3],
+  gift: [require('./symbols.ts').buildGift, .25, 1.3, 4, 1.52],
+  book: [require('./symbols.ts').buildBook, .23, 1.34, 4.14, 1.3],
+  moon: [require('./symbols.ts').buildMoon, .23, 1.34, 3.85, 1.23],
+  heart: [require('./symbols.ts').buildHeart, .23, 1.34, 3.85, 1.26],
+  harvest: [require('./festive.ts').buildHarvest, .26, 1.38, 4.1, 1.3],
+  star: [require('./festive.ts').buildStar, .26, 1.38, 4.1, 1.3],
+  globe: [require('./earth.ts').buildGlobe, .22, 1.38, 3.9, 1.3],
+  tree: [require('./earth.ts').buildTree, .22, 1.38, 3.9, 1.3],
 };
 
 const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -72,7 +82,8 @@ function render(scene, angle, size) {
     const pts=face.points.map(view);
     const rgb=face.color.match(/[a-f0-9]{2}/ig).map(n=>parseInt(n,16));
     const gold=rgb[0]>215 && rgb[1]>125 && rgb[2]<175;
-    const fire=scene==='lamp' && face.points.every(p=>p[1]>=1.24);
+    const fire=(scene==='lamp' && face.points.every(p=>p[1]>=1.24)) ||
+      (scene==='memory' && face.points.every(p=>p[1]>=1.9));
     for(let i=2;i<pts.length;i++){
       const points=[pts[0],pts[i-1],pts[i]];
       let normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
@@ -116,7 +127,7 @@ function render(scene, angle, size) {
 
 const outDir=path.join(__dirname,'../../assets/celebration');
 fs.mkdirSync(outDir,{recursive:true});
-for(const scene of Object.keys(scenes)){
+for(const scene of process.argv.length>2 ? process.argv.slice(2) : Object.keys(scenes)){
   const frames=[];
   for(let f=0;f<36;f++){
     const angle=(f-17.5)*2*Math.PI/180;

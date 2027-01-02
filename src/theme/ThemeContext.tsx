@@ -1,5 +1,8 @@
 // src/theme/ThemeContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { Festival, occasionsOn } from '../data/odiaFestivals';
+import { useLocalDay } from '../hooks/useLocalDay';
+import { holidayColors } from './holiday';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 import { storage } from '../utils/secureStorage';
 import { STORAGE_KEYS } from '../config/constants';
@@ -15,6 +18,10 @@ interface ThemeContextType {
   mode: ThemeMode;
   scheme: ResolvedScheme;
   colors: ThemeColors;
+  today: Date;
+  occasion: Festival | null;
+  occasions: Festival[];
+  nextOccasion: () => void;
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
@@ -54,10 +61,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const scheme: ResolvedScheme = mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
-  const colors = palettes[scheme];
+  const today = useLocalDay();
+  const occasions = useMemo(() => occasionsOn(today), [today]);
+  const [selection, select] = useState<{ date: string; en: string }>();
+  const occasion = occasions.find(f => f.date === selection?.date && f.en === selection.en)
+    ?? occasions[0] ?? null;
+  const nextOccasion = () => {
+    if (occasions.length < 2) return;
+    select(occasions[(occasions.indexOf(occasion) + 1) % occasions.length]);
+  };
+  const colors = useMemo(() => occasion
+    ? holidayColors(palettes[scheme], scheme === 'dark', occasion)
+    : palettes[scheme], [occasion, scheme]);
 
   return (
-    <ThemeContext.Provider value={{ mode, scheme, colors, spacing, radius, typography, shadow, setMode }}>
+    <ThemeContext.Provider value={{ mode, scheme, colors, today, occasion, occasions, nextOccasion,
+      spacing, radius, typography, shadow, setMode }}>
       {children}
     </ThemeContext.Provider>
   );

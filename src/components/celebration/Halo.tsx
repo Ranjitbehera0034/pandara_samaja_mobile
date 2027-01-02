@@ -13,7 +13,7 @@ export default React.memo(function Halo({ scene, compact = false }: { scene: Sce
         <Defs>
           <RadialGradient id="bloom">
             <Stop offset="0" stopColor={scene.glow} stopOpacity=".83" />
-            <Stop offset=".55" stopColor={scene.glow} stopOpacity=".22" />
+            <Stop offset="55%" stopColor={scene.glow} stopOpacity=".22" />
             <Stop offset="1" stopColor={scene.glow} stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="ground">

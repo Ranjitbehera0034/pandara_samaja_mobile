@@ -2,27 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  Sun, Flag, Landmark, Sparkles, Heart, Music, BookOpen, Gift, PartyPopper, Flame,
-} from 'lucide-react-native';
+import { sceneFor } from '../components/celebration/scenes';
 import Reanimated, {
   useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, withDelay, Easing,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getTodayFestival, FestivalIcon, FESTIVAL_ACCENT_COLOR } from '../data/odiaFestivals';
 import { FESTIVAL_IMAGES } from '../data/festivalImages';
 import FallingPetals from '../components/common/FestiveDecoration';
 
 SplashScreen.preventAutoHideAsync();
-
-// Same icon set/mapping as OdiaCalendarView — a festival not yet given a
-// real photo (see festivalImages.ts's own "missing" note) still gets a
-// recognizable badge instead of nothing.
-const ICONS: Record<FestivalIcon, React.ComponentType<any>> = {
-  Sun, Flag, Landmark, Sparkles, Heart, Music, BookOpen, Gift, PartyPopper, Flame,
-};
 
 // Slow ambient drift — small scale/position float, looping forever for as
 // long as this screen is mounted (a few seconds). Purely decorative depth
@@ -63,15 +53,12 @@ function FloatingBlob({ color, size, style, duration, delay }: {
 }
 
 export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
-  const { colors } = useTheme();
+  const { colors, occasion: festival } = useTheme();
   const { height: screenHeight } = useWindowDimensions();
   const { lang, t } = useLanguage();
-  // The one place SplashScreen/WelcomeModal/the Feed header all agree on
-  // "is today a festival" — see odiaFestivals.ts's getTodayFestival.
-  const festival = getTodayFestival();
   const festivalImage = festival?.imageKey ? FESTIVAL_IMAGES[festival.imageKey] : null;
-  const FestivalIconComp = festival ? ICONS[festival.icon] : null;
-  const accent = festival?.color || FESTIVAL_ACCENT_COLOR;
+  const scene = sceneFor(festival);
+  const accent = colors.accent;
   const fontRegular = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
 
@@ -112,7 +99,7 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
               {t('common', 'appName')}
             </Text>
             <Text style={{ color: '#fff', fontFamily: 'NotoSansOriya-Bold', fontSize: 17, marginTop: 6, textAlign: 'center' }}>
-              {festival!.or}
+              {lang === 'od' ? festival!.or : festival!.en}
             </Text>
             <Animated.Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 6, opacity: taglineOpacity, fontFamily: fontRegular }}>
               {t('settings', 'footerName')}
@@ -133,7 +120,6 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
       <FloatingBlob color={blobColors[0] + '2e'} size={190} style={{ position: 'absolute', top: '16%', left: '6%' }} duration={3200} delay={0} />
       <FloatingBlob color={blobColors[2] + '26'} size={150} style={{ position: 'absolute', bottom: '18%', right: '8%' }} duration={2800} delay={350} />
       <FloatingBlob color={blobColors[1] + '20'} size={110} style={{ position: 'absolute', top: '30%', right: '14%' }} duration={2400} delay={700} />
-      {festival && <FallingPetals height={screenHeight} count={10} />}
 
       <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }], alignItems: 'center' }}>
         {festival ? (
@@ -142,7 +128,7 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
             alignItems: 'center', justifyContent: 'center', backgroundColor: accent + '15',
             shadowColor: accent, shadowOffset: { width: 0, height: 4 }, shadowRadius: 20, shadowOpacity: 0.5,
           }}>
-            {FestivalIconComp && <FestivalIconComp size={48} color={accent} />}
+            <Image source={scene.poster} contentFit="contain" style={{ width: 112, height: 112 }} />
           </View>
         ) : (
           <View style={{
@@ -164,7 +150,7 @@ export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
         </Text>
         {festival && (
           <Text style={{ color: accent, fontFamily: 'NotoSansOriya-Bold', fontSize: 16, marginTop: 6, textAlign: 'center' }}>
-            {festival.or}
+            {lang === 'od' ? festival.or : festival.en}
           </Text>
         )}
         <Animated.Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 6, opacity: taglineOpacity, fontFamily: fontRegular }}>

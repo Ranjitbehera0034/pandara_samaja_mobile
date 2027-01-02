@@ -144,7 +144,7 @@ export default function MainTabs() {
         },
         tabBarItemStyle: { borderRadius: 18, marginHorizontal: 2, marginBottom: 6 },
         tabBarActiveBackgroundColor: colors.primary + '18',
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryLight,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarLabelStyle: {
           fontSize: 11,

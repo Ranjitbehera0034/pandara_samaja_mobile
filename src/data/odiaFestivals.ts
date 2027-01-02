@@ -1,3 +1,9 @@
+import { india2027 } from './india2027';
+import { odisha2027 } from './odisha2027';
+import { indiaWishes } from './indiaWishes';
+import { communityDays } from './communityDays';
+import type { SymbolName } from '../theme/holiday';
+
 export type FestivalIcon =
   | 'Sun' | 'Flag' | 'Landmark' | 'Sparkles' | 'Heart' | 'Music'
   | 'BookOpen' | 'Gift' | 'PartyPopper' | 'Flame';
@@ -16,6 +22,8 @@ export interface Festival {
   imageKey?: string; // key into FESTIVAL_IMAGES (src/data/festivalImages.ts)
   kind: 'holiday' | 'obs';
   uncertain?: boolean;
+  symbol?: SymbolName;
+  wish?: [string, string];
   // Each festival's own theme color (SplashScreen/WelcomeModal/Feed header
   // tint) — chosen for a real association with that specific festival
   // (Nuakhai's harvest green, Krishna's blue for Janmashtami, etc.) rather
@@ -23,16 +31,6 @@ export interface Festival {
   color?: string;
 }
 
-// Deliberately not a complete year of festivals. Each entry here was
-// cross-checked against at least two independent sources (govt holiday
-// trackers, dedicated festival-date sites) during this session — see the
-// chat history for the specific searches. Lunar-calendar festivals not
-// yet verified this way (Maha Shivaratri, Holi, Ram Navami, Pana
-// Sankranti, Raja Parba, Kumar Purnima, Kartik Purnima, etc.) are
-// intentionally left out rather than guessed; add them here once verified
-// the same way, following the pattern below. This is meant to be updated
-// roughly once a year — no app code changes needed for a date correction,
-// just this file.
 export const ODIA_FESTIVALS_2026: Festival[] = [
   { date: '2026-01-14', en: 'Makar Sankranti', or: 'ମକର ସଂକ୍ରାନ୍ତି', icon: 'Sun', imageKey: 'makar_sankranti', kind: 'holiday', color: '#0EA5E9' },
   { date: '2026-01-26', en: 'Republic Day', or: 'ଗଣତନ୍ତ୍ର ଦିବସ', icon: 'Flag', imageKey: 'republic_day', kind: 'holiday', color: '#FF9933' },
@@ -55,44 +53,62 @@ export const ODIA_FESTIVALS_2026: Festival[] = [
   { date: '2026-12-25', en: 'Christmas', or: 'ବଡ଼ଦିନ', icon: 'Gift', imageKey: 'christmas', kind: 'holiday', color: '#DC2626' },
 ];
 
-// Odisha 2027 holiday list, Annexures I and II
-// https://odishacalendar.com/wp-content/uploads/2026/10/Odisha-Govt-Holidays-2027-Combined.pdf
-const moving2027: Festival[] = [
-  { date: '2027-01-14', en: 'Makar Sankranti', or: 'ମକର ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'makar_sankranti' },
-  { date: '2027-03-06', en: 'Maha Shivaratri', or: 'ମହା ଶିବରାତ୍ରି', kind: 'holiday', icon: 'Sparkles', imageKey: 'maha_shivaratri' },
-  { date: '2027-03-23', en: 'Holi', or: 'ହୋଲି', kind: 'holiday', icon: 'Sparkles', imageKey: 'holi' },
-  { date: '2027-04-14', en: 'Pana Sankranti', or: 'ପଣା ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'pana_sankranti' },
-  { date: '2027-04-15', en: 'Ram Navami', or: 'ରାମ ନବମୀ', kind: 'holiday', icon: 'Sparkles', imageKey: 'ram_navami' },
-  { date: '2027-06-14', en: 'Pahili Raja', or: 'ପହିଲି ରଜ', kind: 'holiday', icon: 'Sparkles', imageKey: 'raja_parba' },
-  { date: '2027-06-15', en: 'Raja Sankranti', or: 'ରଜ ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'raja_parba' },
-  { date: '2027-07-05', en: 'Ratha Yatra', or: 'ରଥଯାତ୍ରା', kind: 'holiday', icon: 'Sparkles', imageKey: 'ratha_yatra' },
-  { date: '2027-08-24', en: 'Janmashtami', or: 'ଜନ୍ମାଷ୍ଟମୀ', kind: 'holiday', icon: 'Sparkles', imageKey: 'janmashtami' },
-  { date: '2027-09-04', en: 'Ganesh Puja', or: 'ଗଣେଶ ପୂଜା', kind: 'holiday', icon: 'Sparkles' },
-  { date: '2027-09-05', en: 'Nuakhai', or: 'ନୂଆଖାଇ', kind: 'holiday', icon: 'Sparkles', imageKey: 'nuakhai' },
-  { date: '2027-10-15', en: 'Kumar Purnima', or: 'କୁମାର ପୂର୍ଣ୍ଣିମା', kind: 'holiday', icon: 'Sparkles', imageKey: 'kumar_purnima' },
-  { date: '2027-10-29', en: 'Diwali', or: 'ଦୀପାବଳି', kind: 'holiday', icon: 'Sparkles', imageKey: 'diwali' },
-  { date: '2027-11-14', en: 'Kartik Purnima', or: 'କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା', kind: 'holiday', icon: 'Sparkles', imageKey: 'kartik_purnima' },
-];
+const icons: Record<SymbolName, FestivalIcon> = {
+  moon: 'Sparkles', heart: 'Heart', harvest: 'Sun', star: 'Sparkles', gift: 'Gift',
+  tree: 'Sun', flag: 'Flag', lotus: 'Sparkles', chariot: 'Landmark', lamp: 'Flame',
+  book: 'BookOpen', memory: 'Flame', peace: 'Heart', globe: 'Sun',
+};
+const photos: Record<string,string> = {
+  'Makar Sankranti':'makar_sankranti', 'Republic Day':'republic_day',
+  'Basanta Panchami':'saraswati_puja', 'Maha Shivaratri':'maha_shivaratri',
+  'Holi':'holi', 'Utkal Divas':'utkal_divas', 'Ram Navami':'ram_navami',
+  'Pana Sankranti':'pana_sankranti', 'Pahili Raja':'raja_parba', 'Raja Sankranti':'raja_parba',
+  'Ratha Yatra':'ratha_yatra', 'Bahuda Yatra':'ratha_yatra', 'Raksha Bandhan':'raksha_bandhan',
+  'Independence Day':'independence_day', 'Janmashtami':'janmashtami', 'Nuakhai':'nuakhai',
+  'Kumar Purnima':'kumar_purnima', 'Vijaya Dashami':'durga_puja', 'Kartik Purnima':'kartik_purnima',
+  'Gandhi Jayanti':'gandhi_jayanti', 'Diwali':'diwali', 'Prathamastami':'prathamastami',
+  'Christmas':'christmas',
+};
 
-const fixed: Festival[] = [
-  { date: '01-01', en: 'New Year', or: 'ନୂଆ ବର୍ଷ', icon: 'PartyPopper', kind: 'holiday' },
-  { date: '08-15', en: 'Independence Day', or: 'ସ୍ୱାଧୀନତା ଦିବସ', icon: 'Flag', imageKey: 'independence_day', kind: 'holiday', color: '#FF9933' },
-  ...ODIA_FESTIVALS_2026.filter(f => ['01-26', '04-01', '10-02', '12-25'].includes(f.date.slice(5)))
-    .map(f => ({ ...f, date: f.date.slice(5) })),
-];
+// Only repeat genuinely fixed dates. Never copy a lunar festival into the next year.
+const recurring = new Set([
+  'New Year', 'Netaji Subhas Chandra Bose Jayanti', 'Veer Surendra Sai Jayanti',
+  'Republic Day', 'Utkal Divas', 'Ambedkar Jayanti', 'Independence Day',
+  'Gandhi Jayanti', 'Christmas Eve', 'Christmas',
+]);
 
 export function festivalsForYear(year: number): Festival[] {
   if (year === 2026) return ODIA_FESTIVALS_2026;
-  return [
-    ...fixed.map(f => ({ ...f, date: year + '-' + f.date })),
-    ...(year === 2027 ? moving2027 : []),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const events = new Map<string,Festival>();
+  function add(date: string, en: string, or: string, symbol: SymbolName, wish: [string,string]) {
+    if (events.has(en)) return;
+    events.set(en, {
+      date: year + '-' + date, en, or, symbol, wish,
+      icon: icons[symbol], imageKey: photos[en],
+      kind: en === 'Day following Nuakhai' ? 'obs' : 'holiday',
+    });
+  }
+  // Local dates win if the same holiday has two published dates (e.g. Dashami).
+  for (const [date,en,or,symbol] of [...odisha2027,...india2027]) {
+    if (year === 2027 || recurring.has(en)) add(date,en,or,symbol,indiaWishes[en]);
+  }
+  for (const [date,en,or,symbol,english,odia] of communityDays(year)) {
+    add(date,en,or,symbol,[english,odia]);
+  }
+  return [...events.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+export function localDateKey(date: Date) {
+  return [date.getFullYear(), date.getMonth()+1, date.getDate()]
+    .map(n=>String(n).padStart(2,'0')).join('-');
+}
+
+export function occasionsOn(date: Date): Festival[] {
+  const key = localDateKey(date);
+  return festivalsForYear(date.getFullYear()).filter(f =>
+    f.date === key && f.kind === 'holiday' && !f.uncertain);
 }
 
 export function getTodayFestival(date: Date = new Date()): Festival | null {
-  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map(n => String(n).padStart(2, '0')).join('-');
-  return festivalsForYear(date.getFullYear()).find(f =>
-    f.date === iso && f.kind === 'holiday' && !f.uncertain
-  ) || null;
+  return occasionsOn(date)[0] ?? null;
 }
