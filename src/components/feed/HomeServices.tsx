@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { TouchableOpacity, Text, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
   Briefcase, CalendarDays, Heart, Network, GraduationCap, Users, Radio, Mic2,
@@ -46,31 +46,31 @@ export default function HomeServices() {
           color: colors.text, paddingVertical: 8, fontFamily: od ? 'NotoSansOriya-Bold' : undefined }}>
           {title}
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={toggle + ' · ' + title}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={toggle + ' · ' + title}
           accessibilityState={{ expanded }} onPress={() => setExpanded(previous => !previous)}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 3,
-            paddingHorizontal: 7, minHeight: 48, opacity: pressed ? .6 : 1 })}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 3,
+            paddingHorizontal: 7, minHeight: 48 }}>
           <Text style={{ color: mainInk, fontSize: 13, fontWeight: '600',
             fontFamily: od ? 'NotoSansOriya' : undefined }}>{toggle}</Text>
           <Arrow color={mainInk} size={15} />
-        </Pressable>
+        </TouchableOpacity>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {services.slice(0, expanded ? services.length : 4).map(({ route, icon: Icon, ...labels }, i) => {
           const ink = i % 4 === 1 || i % 4 === 2 ? colors.accent : mainInk;
           return (
-            <Pressable key={route} accessibilityRole="button" accessibilityLabel={labels[lang]}
+            <TouchableOpacity key={route} accessibilityRole="button" accessibilityLabel={labels[lang]}
               onPress={() => navigation.navigate(route)}
-              style={({ pressed }) => ({ width: narrow ? '50%' : '25%', alignItems: 'center',
+              style={{ width: narrow ? '50%' : '25%', alignItems: 'center',
                 paddingHorizontal: 2, paddingTop: 3, paddingBottom: 8, gap: 6,
-                borderRadius: radius.md, backgroundColor: pressed ? colors.bg : 'transparent' })}>
+                borderRadius: radius.md }}>
               <View style={{ backgroundColor: ink + '19', borderRadius: 15, height: 42, width: 42,
                 alignItems: 'center', justifyContent: 'center' }}>
                 <Icon color={ink} size={22} strokeWidth={1.9} />
               </View>
               <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text, textAlign: 'center',
                 fontFamily: od ? 'NotoSansOriya' : undefined }}>{labels[lang]}</Text>
-            </Pressable>
+            </TouchableOpacity>
           );
         })}
       </View>

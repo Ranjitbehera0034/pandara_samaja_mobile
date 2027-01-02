@@ -43,3 +43,6 @@ posts, device notification settings, and registration around midnight.
 
 Build with the Alpha profile. Keep public distribution and OTA unchanged.
 Alpha shares the live APIs. Use synthetic data for any tester submissions.
+The alpha-rebuild profile keeps the current remote version code. Use it only
+for replacing a local candidate whose code has never been uploaded to Play.
+Use the normal alpha profile for the next new release.

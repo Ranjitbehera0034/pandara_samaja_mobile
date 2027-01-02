@@ -52,7 +52,7 @@ function flatten(node) {
   return node?.props ? [node, ...flatten(node.props.children)] : [];
 }
 const HomeServices = load('components/feed/HomeServices.tsx').default;
-const buttons = () => flatten(HomeServices()).filter(x => x.type === 'Pressable').map(x => x.props);
+const buttons = () => flatten(HomeServices()).filter(x => x.type === 'TouchableOpacity').map(x => x.props);
 const nav = read('navigation/MainTabs.tsx');
 for (language of ['od', 'en']) {
   const [toggle,...first] = buttons();
@@ -72,11 +72,11 @@ for (language of ['od', 'en']) {
   assert.equal(buttons().length, 5);
 }
 assert.match(read('screens/community/MatrimonyScreen.tsx'), /<AdultAccess><Directory/);
-assert.equal(buttons()[1].style({pressed:false}).width, '25%');
+assert.equal(buttons()[1].style.width, '25%');
 width = 320;
-assert.equal(buttons()[1].style({pressed:false}).width, '50%');
+assert.equal(buttons()[1].style.width, '50%');
 width = 410; fontScale = 1.5;
-assert.equal(buttons()[1].style({pressed:false}).width, '50%');
+assert.equal(buttons()[1].style.width, '50%');
 const { mergeHomeFeed } = load('utils/homeFeed.ts');
 const a = { id:'annc_1', timestamp:'2027-01-01' };
 const p = { id:'1', timestamp:'2027-01-02' };

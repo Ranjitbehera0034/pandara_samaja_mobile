@@ -41,6 +41,10 @@
         "buildType": "app-bundle"
       }
     },
+    "alpha-rebuild": {
+      "extends": "alpha",
+      "autoIncrement": false
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
