@@ -6,22 +6,24 @@
 // notification while the app is backgrounded/closed lands the member on
 // the relevant screen instead of just opening the app to wherever it was.
 import { navigationRef } from '../navigation/RootNavigator';
-import { postTarget, openNotificationPost } from './postNotification';
+import { feedTarget, openFeedTarget } from './postNotification';
 
 export interface NotificationData {
   type?: 'message' | 'like' | 'comment' | 'new_post' | 'follow' | 'announcement' | 'live_started' | string;
   fromId?: string;
   fromMobile?: string;
   postId?: string | number;
+  jobId?: string | number;
   roomName?: string;
   [key: string]: any;
 }
 
 export function navigateFromNotificationData(data: NotificationData | undefined | null): void {
   if (!data || !data.type) return;
-  const target = postTarget(data.type, data.postId);
+  const isJob = data.type === 'new_job' || data.type === 'job_deadline_reminder';
+  const target = feedTarget(data.type, isJob ? data.jobId : data.postId);
   if (target) {
-    openNotificationPost(target);
+    openFeedTarget(target);
     return;
   }
   if (!navigationRef.isReady()) return;
@@ -57,13 +59,6 @@ export function navigateFromNotificationData(data: NotificationData | undefined 
         // News even if the member last left a different pill selected —
         // see ExploreScreen's own effect that consumes this param.
         navigationRef.navigate('Explore', { screen: 'ExploreMain', params: { initialTab: 'news' } });
-        break;
-
-      case 'new_job':
-      case 'job_deadline_reminder':
-        navigationRef.navigate('Feed', data.jobId
-          ? { screen: 'JobDetail', params: { id: String(data.jobId) } }
-          : { screen: 'Jobs' });
         break;
 
       case 'new_candidate':

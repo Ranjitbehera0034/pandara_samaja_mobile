@@ -12,7 +12,7 @@ import { useChat } from '../context/ChatContext';
 // Import all screen placeholders
 import FeedScreen from '../screens/feed/FeedScreen';
 import PostDetailScreen from '../screens/feed/PostDetailScreen';
-import { listenForPostTaps } from '../utils/postNotification';
+import { listenForFeedTaps } from '../utils/postNotification';
 import ExploreScreen from '../screens/explore/ExploreScreen';
 import ChatScreen from '../screens/chat/ChatScreen';
 import MembersScreen from '../screens/members/MembersScreen';
@@ -50,8 +50,8 @@ const Tab = createBottomTabNavigator();
 // Feed Stack
 const S = createStackNavigator();
 function FeedStack({ navigation }: any) {
-  React.useEffect(() => listenForPostTaps(params => {
-    navigation.navigate('Feed', { screen: 'PostDetail', initial: false, params });
+  React.useEffect(() => listenForFeedTaps(target => {
+    navigation.navigate('Feed', { ...target, initial: false });
   }), [navigation]);
   return (
     <S.Navigator screenOptions={{ headerShown: false }}>

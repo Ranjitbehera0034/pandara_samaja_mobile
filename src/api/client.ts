@@ -17,33 +17,34 @@ let cachedPortalToken: string | null | undefined = undefined;
 
 export const setCachedPortalToken = (token: string | null) => {
   cachedPortalToken = token;
+  // Axios snapshots defaults synchronously when a request is created. In
+  // particular, logout can revoke this device's push token and immediately
+  // clear local auth without stripping the JWT from that one request.
+  if (token) client.defaults.headers.common.Authorization = `Bearer ${token}`;
+  else delete client.defaults.headers.common.Authorization;
 };
 
-// Attach JWT token to every request
+export const isCurrentPortalToken = (token: string) => token === cachedPortalToken;
+
+// Only requests made before auth restoration need a storage read. Never
+// restore an old token over a logout or a new login that completed meanwhile.
 client.interceptors.request.use(async (config) => {
-  let token = cachedPortalToken;
-  if (token === undefined) {
-    token = await storage.getItem(STORAGE_KEYS.PORTAL_TOKEN);
-    cachedPortalToken = token;
-  }
-  if (token) {
+  const token = await storage.getItem(STORAGE_KEYS.PORTAL_TOKEN);
+  if (cachedPortalToken === undefined) setCachedPortalToken(token);
+  if (token && isCurrentPortalToken(token)) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
-});
+}, undefined, { runWhen: () => cachedPortalToken === undefined });
 
-// Handle 401 globally — token expired
+// Login failures and late responses from an old session must not cancel
+// a new OTP or log out a different member. AuthProvider owns local cleanup.
 client.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
-      // Clear auth and force re-login
-      cachedPortalToken = null;
-      try {
-        await storage.removeItem(STORAGE_KEYS.PORTAL_TOKEN);
-        await storage.removeItem(STORAGE_KEYS.PORTAL_MEMBER);
-        await storage.removeItem(STORAGE_KEYS.PORTAL_USER);
-      } catch {}
+  (error) => {
+    if (error.response?.status === 401 && cachedPortalToken &&
+        error.config?.headers?.Authorization === `Bearer ${cachedPortalToken}`) {
+      setCachedPortalToken(null);
       authEventEmitter.emit('logout');
     }
     return Promise.reject(error);

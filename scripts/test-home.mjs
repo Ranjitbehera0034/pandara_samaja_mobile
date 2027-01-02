@@ -97,4 +97,15 @@ await manage.props.onPress();
 assert.equal(openedFallback,1);
 assert.equal(settings.filter(node => node.type === 'Switch').length, 1);
 assert.ok(settings.some(node => node.props.accessibilityLabel === 'toggleTitle'));
+// Empty translations are intentional sentence fragments, not missing keys.
+mocks.react.createContext = () => ({ Provider: 'Provider' });
+mocks.react.useState = () => [language, () => {}];
+const { LanguageProvider } = load('context/LanguageContext.tsx');
+for (language of ['od', 'en']) {
+  const { t } = LanguageProvider({}).props.value;
+  assert.equal(t('auth', 'missingKey'), 'missingKey');
+  const suffix = t('auth', 'termsFooterSuffix');
+  assert.notEqual(suffix, 'termsFooterSuffix');
+  assert.equal(suffix.length === 0, language === 'en');
+}
 console.log('Home services, responsive layouts, bilingual labels, partial feeds and device settings passed');

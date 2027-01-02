@@ -74,10 +74,10 @@ export async function registerForPushNotificationsAsync(): Promise<void> {
     if (status !== 'granted') return;
 
     await completeRegistration();
-  } catch (err) {
+  } catch {
     // Never let a push-registration failure surface to the user or break
     // login/app-launch — this is best-effort background plumbing.
-    console.warn('[pushNotifications] Failed to register push token:', err);
+    console.warn('[pushNotifications] Failed to register push token');
   }
 }
 
@@ -87,7 +87,7 @@ export async function registerForPushNotificationsAsync(): Promise<void> {
 export async function clearPushToken(): Promise<void> {
   try {
     await registerPushToken(null);
-  } catch (err) {
-    console.warn('[pushNotifications] Failed to clear push token:', err);
+  } catch {
+    console.warn('[pushNotifications] Failed to clear push token');
   }
 }

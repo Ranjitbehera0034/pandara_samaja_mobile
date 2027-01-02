@@ -14,7 +14,7 @@ import { useSocket } from '../../hooks/useSocket';
 import * as notificationsApi from '../../api/notifications';
 import { NotificationRow } from '../../api/notifications';
 import { timeAgoShort } from '../../utils/feedUtils';
-import { postTarget } from '../../utils/postNotification';
+import { feedTarget } from '../../utils/postNotification';
 import SkeletonBox from '../../components/common/SkeletonBox';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -137,15 +137,13 @@ export default function NotificationsScreen() {
     }
 
     // Navigate based on type
-    const target = postTarget(notif.type, notif.postId);
+    const target = feedTarget(notif.type, notif.postId);
     if (target) {
-      navigation.navigate('PostDetail', target);
+      navigation.navigate(target.screen, target.params);
     } else if (notif.type === 'follow' && notif.senderId) {
       navigation.navigate('MemberProfile', { id: notif.senderId });
     } else if (notif.type === 'message' && notif.senderId && notif.senderMobile) {
       navigation.navigate('Chat', { withId: notif.senderId, withMobile: notif.senderMobile, withName: notif.title });
-    } else if ((notif.type === 'new_job' || notif.type === 'job_deadline_reminder') && notif.postId) {
-      navigation.navigate('JobDetail', { id: notif.postId });
     }
   };
 

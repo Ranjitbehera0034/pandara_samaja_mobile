@@ -1,25 +1,28 @@
-// Both the notification inbox and the OS pass identifiers, never post data.
-export function postTarget(type: unknown, id: unknown) {
-  if (type !== 'like' && type !== 'comment' && type !== 'new_post') return null;
-  if (typeof id !== 'string' && typeof id !== 'number') return null;
-  const postId = String(id);
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(postId)) return null;
-  return { postId, openComments: type === 'comment' };
+// Alerts carry identifiers only. Fetch content after the member navigator mounts.
+export function feedTarget(type: unknown, id: unknown) {
+  const raw = typeof id === 'string' || typeof id === 'number' ? String(id) : '';
+  const key = /^[a-zA-Z0-9_-]{1,100}$/.test(raw) ? raw : null;
+  if (type === 'new_job' || type === 'job_deadline_reminder') {
+    return key ? { screen: 'JobDetail', params: { id: key } } as const
+      : { screen: 'Jobs', params: undefined } as const;
+  }
+  if (!key || (type !== 'like' && type !== 'comment' && type !== 'new_post')) return null;
+  return { screen: 'PostDetail', params: { postId: key, openComments: type === 'comment' } } as const;
 }
 
-type Target = NonNullable<ReturnType<typeof postTarget>>;
-type OpenPost = (target: Target) => void;
-let open: OpenPost | undefined;
+type Target = NonNullable<ReturnType<typeof feedTarget>>;
+type OpenTarget = (target: Target) => void;
+let open: OpenTarget | undefined;
 let pending: { target: Target; expires: number } | undefined;
 
 // The member navigator isn't mounted during splash, OTP or biometric lock.
 // Keep only the newest tap briefly, without persisting any notification text.
-export function openNotificationPost(target: Target) {
+export function openFeedTarget(target: Target) {
   if (open) open(target);
   else pending = { target, expires: Date.now() + 90_000 };
 }
 
-export function listenForPostTaps(handler: OpenPost) {
+export function listenForFeedTaps(handler: OpenTarget) {
   open = handler;
   const tap = pending;
   pending = undefined;

@@ -2834,7 +2834,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const t = (section: string, key: string): string => {
-    return (translations[lang] as any)?.[section]?.[key] || key;
+    return (translations[lang] as any)?.[section]?.[key] ?? key;
   };
 
   return (

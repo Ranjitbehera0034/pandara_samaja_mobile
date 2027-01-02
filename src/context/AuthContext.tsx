@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { STORAGE_KEYS } from '../config/constants';
 import { storage } from '../utils/secureStorage';
 import { Member, LoggedUser } from '../types';
-import client, { authEventEmitter, setCachedPortalToken } from '../api/client';
+import client, { authEventEmitter, isCurrentPortalToken, setCachedPortalToken } from '../api/client';
 import { usePhoneVerification } from '../components/common/FirebaseRecaptcha';
 import { registerForPushNotificationsAsync, clearPushToken } from '../utils/pushNotifications';
 import { clearBiometricLock } from '../utils/biometricAuth';
@@ -72,11 +72,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     client.post('/portal/refresh')
       .then(async (res) => {
-        if (cancelled || !res.data?.success) return;
+        if (cancelled || !res.data?.success || !isCurrentPortalToken(token)) return;
         const newToken = res.data.token;
         setCachedPortalToken(newToken);
         setToken(newToken);
         await storage.setItem(STORAGE_KEYS.PORTAL_TOKEN, newToken);
+        if (cancelled || !isCurrentPortalToken(newToken)) return;
 
         // The backend now also returns fresh member data (family_members,
         // profile_photo_url, etc.) alongside the token — keep the stored
@@ -84,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (res.data.member) {
           setMember(res.data.member);
           await storage.setItem(STORAGE_KEYS.PORTAL_MEMBER, JSON.stringify(res.data.member));
+          if (cancelled || !isCurrentPortalToken(newToken)) return;
         }
         // loggedInUser reflects the SPECIFIC logged-in person (name/photo),
         // which for a non-head family member differs from `member` (the
@@ -96,9 +98,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       })
       .catch((err) => {
-        const status = err?.response?.status;
-        if (!cancelled && (status === 401 || status === 403)) {
-          logout();
+        // The interceptor already handles 401 for the active session.
+        if (!cancelled && err?.response?.status === 403 && isCurrentPortalToken(token)) {
+          void clearLocalSession();
         }
         // Any other error (offline, 5xx) — keep the existing token, try again next launch.
       });
@@ -119,7 +121,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Listen for forced logout event from API interceptor
   useEffect(() => {
     const handleForcedLogout = () => {
-      logout();
+      // The JWT has expired. Another authenticated request would also fail.
+      void clearLocalSession();
     };
     authEventEmitter.on('logout', handleForcedLogout);
     return () => {
@@ -196,14 +199,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await handleLoginSuccess(response.data);
   };
 
-  const logout = async () => {
+  const clearLocalSession = async () => {
     session.reset();
-    // Best-effort — clear the server-side push token so this device stops
-    // receiving pushes for an account it's no longer signed into. Fired
-    // before local state clears so it still has a valid token to authenticate
-    // the request with; failure here must never block logout itself.
-    clearPushToken();
-
     setCachedPortalToken(null);
     setMember(null);
     setUser(null);
@@ -214,6 +211,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       storage.removeItem(STORAGE_KEYS.PORTAL_USER),
       clearBiometricLock('member'),
     ]);
+  };
+
+  const logout = async () => {
+    // Only a voluntary logout can still authenticate this best-effort
+    // cleanup. Start it with the current JWT without waiting on the network.
+    if (token && isCurrentPortalToken(token)) void clearPushToken();
+    await clearLocalSession();
   };
 
   const updateProfilePhoto = async (url: string) => {

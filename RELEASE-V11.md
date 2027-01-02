@@ -19,9 +19,14 @@ switches were removed.
 - Home displays four links initially and twelve when expanded. Large text and
   narrow screens switch to two columns. Failed requests keep previous in-memory
   results, and Retry reloads the data. A successful empty result clears its rows.
+- An unauthorized login or a delayed response from a previous session cannot
+  log out the current member. Only an active session can expire. Manual logout
+  starts one authenticated push-token removal before clearing local state.
 - Phone verification retries one failed SDK load before sending. After sending
   starts, timeouts and cancellations require a member action. Old WebView events
   cannot complete a newer request. The existing server still verifies identity.
+- Job and post taps wait up to 90 seconds for the member screens to open.
+  Only the latest is kept in memory. Job alerts without an ID open Jobs.
 - Post alerts open a detail screen using the authenticated, moderated feed.
   Each search requests at most three pages of 25 items. Older posts may need
   another search. A missing or hidden post shows an unavailable state. A comment

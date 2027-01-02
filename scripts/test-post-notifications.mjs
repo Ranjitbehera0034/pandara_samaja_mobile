@@ -8,25 +8,40 @@ require.extensions['.ts'] = (mod, file) => {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText, file);
 };
-const { postTarget, findVisiblePost, listenForPostTaps, openNotificationPost } =
+const { feedTarget, findVisiblePost, listenForFeedTaps, openFeedTarget } =
   require('../src/utils/postNotification.ts');
-const like = postTarget('like', 41);
-const comment = postTarget('comment', '52');
-assert.deepEqual(like, { postId: '41', openComments: false });
-assert.deepEqual(comment, { postId: '52', openComments: true });
-assert.equal(postTarget('new_post', 41).postId, '41');
-for (const id of [null, undefined, {}, '', 'a/b']) assert.equal(postTarget('comment', id), null);
-assert.equal(postTarget('new_job', '12'), null);
+const like = feedTarget('like', 41);
+const comment = feedTarget('comment', '52');
+assert.deepEqual(like, { screen: 'PostDetail', params: { postId: '41', openComments: false } });
+assert.deepEqual(comment, { screen: 'PostDetail', params: { postId: '52', openComments: true } });
+assert.equal(feedTarget('new_post', 41).params.postId, '41');
+for (const id of [null, undefined, {}, '', 'a/b']) assert.equal(feedTarget('comment', id), null);
+const job = feedTarget('new_job', '12');
+assert.deepEqual(job, { screen: 'JobDetail', params: { id: '12' } });
+assert.deepEqual(feedTarget('job_deadline_reminder', 12), job);
+for (const id of [undefined, 'a/b', {}]) assert.equal(feedTarget('new_job', id).screen, 'Jobs');
+assert.equal(feedTarget('message', 12), null);
 
 const received = [];
-openNotificationPost(like);
-openNotificationPost(comment);
-const stop = listenForPostTaps(target => received.push(target));
+openFeedTarget(like);
+openFeedTarget(comment);
+const stop = listenForFeedTaps(target => received.push(target));
 assert.deepEqual(received, [comment]);
-openNotificationPost(like);
+openFeedTarget(like);
 stop();
-listenForPostTaps(target => received.push(target))();
+listenForFeedTaps(target => received.push(target))();
 assert.deepEqual(received, [comment, like]);
+openFeedTarget(comment);
+openFeedTarget(job);
+listenForFeedTaps(target => received.push(target))();
+listenForFeedTaps(target => received.push(target))();
+assert.deepEqual(received, [comment, like, job]);
+const now = Date.now;
+openFeedTarget(job);
+Date.now = () => now() + 91000;
+listenForFeedTaps(target => received.push(target))();
+Date.now = now;
+assert.deepEqual(received, [comment, like, job]);
 
 const { signal } = new AbortController();
 const calls = [];
@@ -49,4 +64,4 @@ assert.equal(await findVisiblePost('41', 1, cancelled.signal, async () => {
   cancelled.abort();
   return { success: true, posts: [{ id: 41 }] };
 }), null);
-console.log('Post targets, deferred taps, paging, visibility, cancellation and network failures passed');
+console.log('Post and job targets, deferred taps, expiry, paging, visibility, cancellation and network failures passed');
