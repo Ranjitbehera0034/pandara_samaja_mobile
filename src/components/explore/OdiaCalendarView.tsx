@@ -170,7 +170,7 @@ export default function OdiaCalendarView() {
             </Text>
             {selectedEvents.map(event => (
               <Text key={event.en} style={{ color: C.accent, fontFamily, ...typography.caption, fontWeight: '600' }}>
-                {event.or} · {event.en}{event.uncertain ? ' ⚠' : ''}
+                {event.estimated ? '≈ ' : ''}{event.or} · {event.en}{event.uncertain ? ' ⚠' : ''}
               </Text>
             ))}
           </View>
@@ -213,7 +213,7 @@ export default function OdiaCalendarView() {
                 </View>
                 <Text style={{ ...typography.caption, color: C.text, fontWeight: '600', width: 20 }}>{d}</Text>
                 <Text style={{ color: C.text, flex: 1, fontFamily, ...typography.caption }}>
-                  {f.en}{f.uncertain ? ' ⚠' : ''} <Text style={{ color: C.textMuted }}>({f.or})</Text>
+                  {f.estimated ? '≈ ' : ''}{f.en}{f.uncertain ? ' ⚠' : ''} <Text style={{ color: C.textMuted }}>({f.or})</Text>
                 </Text>
               </TouchableOpacity>
             );

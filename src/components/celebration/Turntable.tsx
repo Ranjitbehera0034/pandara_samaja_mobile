@@ -16,11 +16,18 @@ function clamp(n: number) {
   return Math.min(last, Math.max(0, n));
 }
 
-export default function Turntable({ scene, size, od }: { scene: Scene; size: number; od: boolean }) {
+export default function Turntable({ scene, size, od, year }: {
+  scene: Scene; size: number; od: boolean; year: number;
+}) {
   const tile = PixelRatio.roundToNearestPixel(size);
   const reduced = useReducedMotion();
   const [loaded, setLoaded] = useState(false);
-  const frame = useSharedValue(reduced ? rest : 2);
+  // Each year starts on the opposite side. A four-year cycle varies the
+  // resting angle and speed without extra artwork or a new download.
+  const phase = ((year - 2027) % 4 + 4) % 4;
+  const entry = [2, 33, 6, 29][phase];
+  const landing = [rest, 9, 30, 5][phase];
+  const frame = useSharedValue(reduced ? rest : entry);
   const hold = useSharedValue(rest);
   const pose = useAnimatedStyle(() => {
     const i = Math.round(frame.value);
@@ -69,7 +76,9 @@ export default function Turntable({ scene, size, od }: { scene: Scene; size: num
               onLoad={() => {
                 if (loaded) return;
                 setLoaded(true);
-                if (!reduced) frame.value = withTiming(rest, { duration: 1150, easing: Easing.inOut(Easing.quad) });
+                if (!reduced) frame.value = withTiming(landing, {
+                  duration: phase < 2 ? 1150 : 1380, easing: Easing.inOut(Easing.quad),
+                });
               }}
             />
           </Animated.View>

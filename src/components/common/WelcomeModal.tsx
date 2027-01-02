@@ -11,11 +11,11 @@ import Halo from '../celebration/Halo';
 import { sceneFor } from '../celebration/scenes';
 import Turntable from '../celebration/Turntable';
 
-export default function WelcomeModal() {
+export default function WelcomeModal({ onClose }: { onClose?: () => void }) {
   const { user } = useAuth();
   const od = useLanguage().lang === 'od';
   const [visible, setVisible] = useState(true);
-  const { occasion: day, occasions, nextOccasion } = useTheme();
+  const { today, occasion: day, occasions, nextOccasion } = useTheme();
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
 
@@ -33,6 +33,7 @@ export default function WelcomeModal() {
     : (od ? 'ପନ୍ଦରା ସମାଜକୁ ଆପଣଙ୍କୁ ହାର୍ଦ୍ଦିକ ସ୍ୱାଗତ।' : 'Welcome to Pandara Samaja!');
   const dismiss = () => {
     setVisible(false);
+    onClose?.();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -45,7 +46,8 @@ export default function WelcomeModal() {
             borderColor: '#F8D99888', paddingTop: 16, paddingBottom: 22, alignItems: 'center' }}>
           <View style={{ alignSelf: 'stretch', alignItems: 'center', overflow: 'hidden' }}>
             <Halo scene={scene} />
-            <Turntable key={scene.en} scene={scene} size={art} od={od} />
+            <Turntable key={day ? day.date + day.en : today.getFullYear()} scene={scene}
+              year={today.getFullYear()} size={art} od={od} />
           </View>
           <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 4 }}>
             <MoveHorizontal size={16} color="#FFDE9C" />

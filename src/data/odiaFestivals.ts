@@ -1,3 +1,6 @@
+import { lunarDates } from './lunarRules';
+import { solarDates } from './solarRules';
+import { faithDates } from './faithRules';
 import { india2027 } from './india2027';
 import { odisha2027 } from './odisha2027';
 import { indiaWishes } from './indiaWishes';
@@ -8,12 +11,6 @@ export type FestivalIcon =
   | 'Sun' | 'Flag' | 'Landmark' | 'Sparkles' | 'Heart' | 'Music'
   | 'BookOpen' | 'Gift' | 'PartyPopper' | 'Flame';
 
-// Fallback only, for a holiday entry that somehow has no color of its own
-// — every real entry below sets its own. Shared across SplashScreen,
-// WelcomeModal, and the Feed header tint, defined once here so the three
-// screens can't drift from each other.
-export const FESTIVAL_ACCENT_COLOR = '#D97706';
-
 export interface Festival {
   date: string; // YYYY-MM-DD
   en: string;
@@ -22,12 +19,9 @@ export interface Festival {
   imageKey?: string; // key into FESTIVAL_IMAGES (src/data/festivalImages.ts)
   kind: 'holiday' | 'obs';
   uncertain?: boolean;
+  estimated?: boolean; // Computed local observance, not an official closure.
   symbol?: SymbolName;
   wish?: [string, string];
-  // Each festival's own theme color (SplashScreen/WelcomeModal/Feed header
-  // tint) — chosen for a real association with that specific festival
-  // (Nuakhai's harvest green, Krishna's blue for Janmashtami, etc.) rather
-  // than one shared color for every festival alike.
   color?: string;
 }
 
@@ -70,32 +64,78 @@ const photos: Record<string,string> = {
   'Christmas':'christmas',
 };
 
-// Only repeat genuinely fixed dates. Never copy a lunar festival into the next year.
-const recurring = new Set([
+// The two published schedules also serve as a catalog of labels and artwork.
+// Reuse their month/day only for civil anniversaries and fixed observances.
+const fixed = new Set([
   'New Year', 'Netaji Subhas Chandra Bose Jayanti', 'Veer Surendra Sai Jayanti',
   'Republic Day', 'Utkal Divas', 'Ambedkar Jayanti', 'Independence Day',
-  'Gandhi Jayanti', 'Christmas Eve', 'Christmas',
+  'Gandhi Jayanti', 'Christmas Eve', 'Christmas', 'Shivaji Jayanti',
+  'Raja Ram Mohan Roy Jayanti', 'Brahmo Samaj Foundation Day',
+  'Guru Tegh Bahadur Martyrdom Day',
 ]);
 
-export function festivalsForYear(year: number): Festival[] {
+const catalog = [...odisha2027, ...india2027].filter((row, i, all) =>
+  all.findIndex(other => other[1] === row[1]) === i
+);
+
+function movingDates(year: number) {
+  const result = new Map<string, string[]>();
+  // A failed calculation must not prevent the theme provider or login from mounting.
+  for (const calculate of [solarDates, lunarDates, faithDates]) {
+    try {
+      for (const [key, value] of Object.entries(calculate(year))) {
+        const name = key.replace(/#\d+$/, '');
+        const dates = Array.isArray(value) ? value : [value];
+        result.set(name, [...(result.get(name) ?? []), ...dates]);
+      }
+    } catch (error) {
+      console.warn('[calendar] Could not compute a festival group for', year, error);
+    }
+  }
+  return result;
+}
+
+function buildCalendar(year: number): Festival[] {
   if (year === 2026) return ODIA_FESTIVALS_2026;
-  const events = new Map<string,Festival>();
-  function add(date: string, en: string, or: string, symbol: SymbolName, wish: [string,string]) {
-    if (events.has(en)) return;
-    events.set(en, {
-      date: year + '-' + date, en, or, symbol, wish,
+  const moving = year === 2027 ? null : movingDates(year);
+  const events: Festival[] = [];
+  function add(date: string, en: string, or: string, symbol: SymbolName,
+               wish: [string,string] | undefined, estimated = false) {
+    const fullDate = year + '-' + date;
+    if (!/^\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(fullDate)) ||
+        new Date(fullDate).toISOString().slice(0, 10) !== fullDate) return;
+    events.push({
+      date: fullDate, en, or, symbol, wish, estimated,
       icon: icons[symbol], imageKey: photos[en],
       kind: en === 'Day following Nuakhai' ? 'obs' : 'holiday',
     });
   }
-  // Local dates win if the same holiday has two published dates (e.g. Dashami).
-  for (const [date,en,or,symbol] of [...odisha2027,...india2027]) {
-    if (year === 2027 || recurring.has(en)) add(date,en,or,symbol,indiaWishes[en]);
+  for (const [date,en,or,symbol] of catalog) {
+    if (!moving || fixed.has(en)) {
+      add(date,en,or,symbol,indiaWishes[en]);
+    } else if (en !== 'Day following Nuakhai') {
+      // A lunar observance can occur twice within one Gregorian year.
+      for (const mmdd of new Set(moving.get(en))) {
+        add(mmdd,en,or,symbol,indiaWishes[en],true);
+      }
+    }
   }
   for (const [date,en,or,symbol,english,odia] of communityDays(year)) {
     add(date,en,or,symbol,[english,odia]);
   }
-  return [...events.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  return events.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+// Keep the active year and nearby browsing results. Foregrounding the app
+// must not repeat the astronomical work or accumulate an unbounded history.
+const calendars = new Map<number,Festival[]>();
+export function festivalsForYear(year: number): Festival[] {
+  const cached = calendars.get(year);
+  if (cached) return cached;
+  const events = buildCalendar(year);
+  if (calendars.size >= 4) calendars.delete(calendars.keys().next().value!);
+  calendars.set(year, events);
+  return events;
 }
 
 export function localDateKey(date: Date) {

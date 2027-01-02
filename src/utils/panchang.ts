@@ -43,8 +43,7 @@ function toIST(d: Date): string {
 // Tithi/nakshatra are assigned by the value prevailing at sunrise — the
 // standard convention for everyday panchang display (a handful of specific
 // festivals use their own midday/midnight "vyapini" rule instead, which is
-// why festival dates are curated data in odiaFestivals.ts rather than
-// derived from this generic sunrise rule).
+// why the annual calendar applies separate rules in lunarRules.ts).
 export function getPanchangForDate(date: Date): PanchangDay {
   const noon = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 6, 0, 0));
   const sun = engine.sunTimer(noon, LAT, LON);
