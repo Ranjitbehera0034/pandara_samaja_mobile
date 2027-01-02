@@ -26,7 +26,7 @@ export default function LoginScreen() {
   const { requestOtp } = useAuth();
   const insets = useSafeAreaInsets();
   const { colors, spacing, radius, typography, shadow } = useTheme();
-  const { lang, t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const fontRegular = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
 
@@ -55,6 +55,7 @@ export default function LoginScreen() {
   };
 
   const handleSendOtp = async () => {
+    if (isLoading) return;
     if (!membershipNo.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(t('common', 'errorTitle'), t('auth', 'membershipRequiredError'));
@@ -79,7 +80,11 @@ export default function LoginScreen() {
       });
     } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert(t('common', 'errorTitle'), err.message || t('auth', 'sendOtpError'));
+      const networkError = err.isAxiosError && !err.response;
+      const message = networkError
+        ? (lang === 'od' ? 'ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।' : 'Check your internet connection and try again.')
+        : err.response?.data?.message || err.message || t('auth', 'sendOtpError');
+      Alert.alert(t('common', 'errorTitle'), message);
     } finally {
       setIsLoading(false);
     }
@@ -111,13 +116,34 @@ export default function LoginScreen() {
           flexGrow: 1,
           justifyContent: 'center',
           paddingHorizontal: spacing.xl,
-          paddingTop: insets.top + spacing.xl,
+          paddingTop: insets.top + spacing.md,
           paddingBottom: insets.bottom + spacing.xl
         }}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={{
+          flexDirection: 'row', alignSelf: 'center', padding: 3, marginBottom: spacing.md,
+          borderRadius: radius.full, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1,
+        }}>
+          {(['od', 'en'] as const).map(code => (
+            <TouchableOpacity
+              key={code}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: lang === code }}
+              onPress={() => setLang(code)}
+              style={{
+                paddingHorizontal: spacing.lg, minHeight: 44, justifyContent: 'center',
+                borderRadius: radius.full, backgroundColor: code === lang ? colors.text : 'transparent',
+              }}>
+              <Text style={{
+                ...typography.bodyEmphasis, color: code === lang ? colors.bg : colors.text,
+                fontFamily: code === 'od' ? 'NotoSansOriya-Bold' : undefined,
+              }}>{code === 'od' ? 'ଓଡ଼ିଆ' : 'English'}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
         {/* Logo */}
-        <View className="items-center" style={{ marginBottom: spacing.xxl }}>
+        <View className="items-center" style={{ marginBottom: spacing.lg }}>
           <View
             className="items-center justify-center overflow-hidden"
             style={{

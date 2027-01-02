@@ -9,16 +9,19 @@ import {
   Alert,
   ScrollView,
   Platform,
-  Linking
+  Linking,
+  AppState,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronRight, LogOut, Globe, Bell, Shield, Info, HelpCircle, Sparkles, Fingerprint, Trash2 } from 'lucide-react-native';
+import { ChevronRight, LogOut, Globe, Bell, Info, HelpCircle, Sparkles, Fingerprint, Trash2 } from 'lucide-react-native';
 import { useTheme, ThemeMode } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { registerForPushNotificationsAsync } from '../../utils/pushNotifications';
 import { CHILD_SAFETY_URL, PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL, DELETE_ACCOUNT_URL } from '../../config/constants';
 import {
   disableBiometricLock,
@@ -34,10 +37,49 @@ export default function SettingsScreen() {
   const { lang, setLang, t } = useLanguage();
   const { mode, setMode, colors: C, spacing, radius, typography } = useTheme();
 
-  // Local state for settings toggles
-  const [pushNotif, setPushNotif] = useState(true);
-  const [eventReminders, setEventReminders] = useState(true);
-  const [emailUpdates, setEmailUpdates] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState<boolean | null>(null);
+  const openedDeviceSettings = React.useRef(false);
+  useEffect(() => {
+    let current = true;
+    async function readPermission() {
+      const fromSettings = openedDeviceSettings.current;
+      openedDeviceSettings.current = false;
+      try {
+        const result = await Notifications.getPermissionsAsync();
+        if (!current) return;
+        setNotificationPermission(result.granted);
+        if (fromSettings && result.granted) void registerForPushNotificationsAsync();
+      } catch {
+        if (current) setNotificationPermission(null);
+      }
+    }
+    void readPermission();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') void readPermission();
+    });
+    return () => { current = false; listener.remove(); };
+  }, []);
+
+  const openNotificationSettings = async () => {
+    openedDeviceSettings.current = true;
+    const packageName = Constants.expoConfig?.android?.package;
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 26 && packageName) {
+      try {
+        await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+          { key: 'android.provider.extra.APP_PACKAGE', value: packageName },
+        ]);
+        return;
+      } catch { /* Some Android builds only expose the general app settings. */ }
+    }
+    try { await Linking.openSettings(); }
+    catch {
+      openedDeviceSettings.current = false;
+      Alert.alert(t('common', 'errorTitle'), lang === 'od'
+        ? 'ଫୋନ୍ ସେଟିଂରୁ ବିଜ୍ଞପ୍ତି ପରିଚାଳନା କରନ୍ତୁ।'
+        : 'Manage notifications in your phone settings.');
+    }
+  };
+
   const [biometricOn, setBiometricOn] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
 
@@ -73,11 +115,6 @@ export default function SettingsScreen() {
     } finally {
       setBiometricBusy(false);
     }
-  };
-
-  const handleToggle = (setter: React.Dispatch<React.SetStateAction<boolean>>, value: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setter(value);
   };
 
   const handleLanguageChange = (selectedLang: 'en' | 'od') => {
@@ -215,87 +252,22 @@ export default function SettingsScreen() {
         </View>
 
         <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, paddingHorizontal: spacing.lg }}>
-          {/* Push Notifications Toggle */}
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: spacing.md,
-            borderBottomWidth: 1,
-            borderBottomColor: C.border,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Bell size={20} color={C.primaryLight} />
-              <View>
-                <Text style={{ color: C.text, ...typography.label }}>
-                  {t('settings', 'pushNotifTitle')}
-                </Text>
-                <Text style={{ color: C.textMuted, ...typography.caption }}>
-                  {t('settings', 'pushNotifDesc')}
-                </Text>
-              </View>
+          <TouchableOpacity onPress={openNotificationSettings} accessibilityRole="button"
+            accessibilityHint={lang === 'od' ? 'ଫୋନ୍ ସେଟିଂ ଖୋଲନ୍ତୁ' : 'Opens your phone settings'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
+            <Bell size={20} color={C.primaryLight} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ color: C.text, ...typography.label }}>{t('settings', 'pushNotifTitle')}</Text>
+              <Text style={{ color: C.textMuted, ...typography.caption }}>
+                {notificationPermission === null
+                  ? (lang === 'od' ? 'ଫୋନ୍ ସେଟିଂରେ ପରିଚାଳନା କରନ୍ତୁ' : 'Manage in phone settings')
+                  : notificationPermission
+                    ? (lang === 'od' ? 'ଏହି ଫୋନ୍‌ରେ ଅନୁମତି ଅଛି · ପରିଚାଳନା କରନ୍ତୁ' : 'Allowed on this phone · Manage')
+                    : (lang === 'od' ? 'ଏହି ଫୋନ୍‌ରେ ବନ୍ଦ ଅଛି · ପରିଚାଳନା କରନ୍ତୁ' : 'Off on this phone · Manage')}
+              </Text>
             </View>
-            <Switch
-              value={pushNotif}
-              onValueChange={(val) => handleToggle(setPushNotif, val)}
-              trackColor={{ false: C.borderLight, true: C.primary }}
-              thumbColor={Platform.OS === 'android' ? C.card : undefined}
-            />
-          </View>
-
-          {/* Event Reminders Toggle */}
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: spacing.md,
-            borderBottomWidth: 1,
-            borderBottomColor: C.border,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Shield size={20} color={C.accent} />
-              <View>
-                <Text style={{ color: C.text, ...typography.label }}>
-                  {t('settings', 'eventRemindersTitle')}
-                </Text>
-                <Text style={{ color: C.textMuted, ...typography.caption }}>
-                  {t('settings', 'eventRemindersDesc')}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={eventReminders}
-              onValueChange={(val) => handleToggle(setEventReminders, val)}
-              trackColor={{ false: C.borderLight, true: C.primary }}
-              thumbColor={Platform.OS === 'android' ? C.card : undefined}
-            />
-          </View>
-
-          {/* Email Updates */}
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: spacing.md,
-          }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Info size={20} color={C.success} />
-              <View>
-                <Text style={{ color: C.text, ...typography.label }}>
-                  {t('settings', 'emailUpdatesTitle')}
-                </Text>
-                <Text style={{ color: C.textMuted, ...typography.caption }}>
-                  {t('settings', 'emailUpdatesDesc')}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={emailUpdates}
-              onValueChange={(val) => handleToggle(setEmailUpdates, val)}
-              trackColor={{ false: C.borderLight, true: C.primary }}
-              thumbColor={Platform.OS === 'android' ? C.card : undefined}
-            />
-          </View>
+            <ChevronRight size={20} color={C.textMuted} />
+          </TouchableOpacity>
         </View>
 
         {/* SECTION 1.5: APPEARANCE */}

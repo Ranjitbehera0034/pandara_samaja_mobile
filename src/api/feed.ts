@@ -6,8 +6,8 @@ import client from './client';
 // capped at 50) — the mobile app just never passed them or fetched a
 // second page, so the feed was silently stuck at whatever page 1 returned
 // with no way to scroll further back.
-export const fetchFeedPosts = async (page = 1, limit = 20) => {
-  const res = await client.get('/portal/posts', { params: { page, limit } });
+export const fetchFeedPosts = async (page = 1, limit = 20, signal?: AbortSignal) => {
+  const res = await client.get('/portal/posts', { params: { page, limit }, signal });
   return res.data;
 };
 

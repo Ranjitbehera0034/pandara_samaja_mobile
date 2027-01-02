@@ -2,7 +2,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput,
-  Share, Modal, ScrollView, Alert, Pressable, Animated
+  Share, Modal, ScrollView, Alert, Pressable, Animated, ActivityIndicator
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
@@ -29,11 +29,12 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface Props {
+  initialCommentsOpen?: boolean;
   post: Post;
   onLike: (id: string) => void;
   onReact?: (id: string, reaction: ReactionType) => void;
-  onComment: (id: string, text: string) => void;
-  onReply?: (postId: string, parentCommentId: string, text: string) => void;
+  onComment: (id: string, text: string) => void | Promise<Comment | void>;
+  onReply?: (postId: string, parentCommentId: string, text: string) => void | Promise<Comment | void>;
   onLikeComment: (postId: string, commentId: string) => void;
   onDelete?: (id: string) => void;
   onEdit?: (id: string, newContent: string) => void;
@@ -44,6 +45,7 @@ interface Props {
 }
 
 export default function PostCard({
+  initialCommentsOpen = false,
   post, onLike, onComment, onReply, onLikeComment,
   onDelete, onEdit, onReport, onShare, onBookmark, onPollVote
 }: Props) {
@@ -52,7 +54,8 @@ export default function PostCard({
   const { lang, t } = useLanguage();
   const fontFamily = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontFamilyBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(initialCommentsOpen);
+  const [failedCommentPage, setFailedCommentPage] = useState<number | null>(null);
   const [localComments, setLocalComments] = useState<Comment[]>(post.comments || []);
   const [loadingComments, setLoadingComments] = useState(false);
   const [hasMoreComments, setHasMoreComments] = useState(false);
@@ -83,7 +86,8 @@ export default function PostCard({
   // a different post moments later, making the same comment appear to show
   // up under multiple posts.
   useEffect(() => {
-    setShowComments(false);
+    setShowComments(initialCommentsOpen);
+    setFailedCommentPage(null);
     setLocalComments(post.comments || []);
     setLoadingComments(false);
     setHasMoreComments(false);
@@ -101,7 +105,7 @@ export default function PostCard({
     setViewerVisible(false);
     setViewerIndex(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id]);
+  }, [post.id, initialCommentsOpen]);
 
   const postMedia = post.media?.length ? post.media : urlsToMedia(post.images);
   const youtubeId = extractYouTubeId(post.content);
@@ -149,31 +153,38 @@ export default function PostCard({
   // ── Load comments ──
   const loadComments = useCallback(async (page = 1) => {
     try {
+      setFailedCommentPage(null);
       setLoadingComments(true);
       const data = await feedApi.fetchComments(post.id, page, 5);
-      if (data.success) {
+      if (!data.success) setFailedCommentPage(page);
+      else {
         const mapped = data.comments.map(mapComment);
         if (page === 1) setLocalComments(mapped);
-        else setLocalComments(prev => [...prev, ...mapped]);
+        else setLocalComments(prev => [...prev, ...mapped.filter((item: Comment) => !prev.some(c => c.id === item.id))]);
         setHasMoreComments(data.total > page * 5);
         setCommentsPage(page);
       }
     } catch (e) {
+      setFailedCommentPage(page);
       console.error('[COMMENTS] Failed to load:', e);
     } finally {
       setLoadingComments(false);
     }
   }, [post.id]);
 
+  useEffect(() => {
+    if (initialCommentsOpen) loadComments(1);
+  }, [initialCommentsOpen, loadComments]);
+
   const toggleComments = () => {
     const next = !showComments;
     setShowComments(next);
-    if (next && localComments.length === 0) loadComments(1);
+    if (next && !loadingComments && localComments.length === 0) loadComments(1);
   };
 
   // ── Submit comment ──
   const handleCommentSubmit = async () => {
-    if (!commentText.trim()) return;
+    if (!commentText.trim() || loadingComments) return;
     if (containsBannedContent(commentText)) {
       Alert.alert(t('feedComponents', 'warningTitle'), t('feedComponents', 'inappropriateCommentMessage'));
       return;
@@ -190,13 +201,15 @@ export default function PostCard({
       isLiked: false,
     };
     setLocalComments(prev => [...prev, newComment]);
-    onComment(post.id, commentText);
     setCommentText('');
+    const saved = await onComment(post.id, commentText);
+    if (saved) setLocalComments(prev => prev.map(c => c.id === newComment.id ? saved : c));
   };
 
   // ── Reply to comment ──
-  const handleReplyComment = (parentId: string, text: string) => {
-    if (onReply) onReply(post.id, parentId, text);
+  const handleReplyComment = async (parentId: string, text: string) => {
+    const saved = await onReply?.(post.id, parentId, text);
+    if (saved) setLocalComments(prev => [...prev, saved]);
   };
 
   // ── Share ──
@@ -334,10 +347,15 @@ export default function PostCard({
 
       {/* ── Poll ── */}
       {post.poll && (
-        <PollDisplay
-          poll={post.poll}
-          onVote={(optionId) => onPollVote?.(post.id, optionId)}
-        />
+        <View pointerEvents={onPollVote ? 'auto' : 'none'}>
+          <PollDisplay
+            poll={post.poll}
+            onVote={(optionId) => onPollVote?.(post.id, optionId)}
+          />
+          {!onPollVote && <Text style={{ color: colors.textMuted, marginTop: spacing.sm }}>
+            {lang === 'od' ? 'ମତ ଦେବା ପାଇଁ ହୋମ୍‌ରେ ପୋଷ୍ଟ ଖୋଲନ୍ତୁ।' : 'Open the post on Home to vote.'}
+          </Text>}
+        </View>
       )}
 
       {/* ── Reaction summary ── */}
@@ -470,9 +488,9 @@ export default function PostCard({
       {/* ── Comments section ── */}
       {showComments && (
         <View style={{ borderColor: colors.border + '4d', marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1 }}>
-          <ScrollView style={{ maxHeight: 256 }} showsVerticalScrollIndicator={false}>
+          <ScrollView nestedScrollEnabled style={{ maxHeight: 256 }} showsVerticalScrollIndicator={false}>
             <View style={{ gap: spacing.md, marginBottom: spacing.lg }}>
-              {nestedComments.length === 0 && !loadingComments && (
+              {nestedComments.length === 0 && !loadingComments && !failedCommentPage && (
                 <Text style={{ color: colors.textFaint, fontFamily, textAlign: 'center', paddingVertical: spacing.sm, ...typography.body }}>{t('feedComponents', 'noCommentsYetText')}</Text>
               )}
               {nestedComments.map(comment => (
@@ -483,7 +501,16 @@ export default function PostCard({
                   onLikeComment={(cId) => onLikeComment(post.id, cId)}
                 />
               ))}
-              {hasMoreComments && (
+              {loadingComments && <ActivityIndicator color={colors.primaryLight} />}
+              {failedCommentPage && (
+                <TouchableOpacity accessibilityRole="button" onPress={() => loadComments(failedCommentPage)}
+                  style={{ alignItems: 'center', paddingVertical: spacing.md }}>
+                  <Text style={{ color: colors.text, fontFamily }}>
+                    {lang === 'od' ? 'ମନ୍ତବ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।' : 'Could not load comments.'} {t('common', 'retry')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {hasMoreComments && !loadingComments && !failedCommentPage && (
                 <TouchableOpacity
                   onPress={() => loadComments(commentsPage + 1)}
                   style={{ backgroundColor: colors.primary + '1a', paddingVertical: spacing.sm, borderRadius: radius.md, alignItems: 'center' }}
@@ -517,8 +544,8 @@ export default function PostCard({
               returnKeyType="send"
               onSubmitEditing={handleCommentSubmit}
             />
-            <TouchableOpacity onPress={handleCommentSubmit} disabled={!commentText.trim()}>
-              <Send size={20} color={commentText.trim() ? colors.primaryLight : colors.border} />
+            <TouchableOpacity onPress={handleCommentSubmit} disabled={loadingComments || !commentText.trim()}>
+              <Send size={20} color={!loadingComments && commentText.trim() ? colors.primaryLight : colors.border} />
             </TouchableOpacity>
           </View>
         </View>

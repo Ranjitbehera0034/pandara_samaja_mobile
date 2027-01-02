@@ -14,6 +14,7 @@ import { useSocket } from '../../hooks/useSocket';
 import * as notificationsApi from '../../api/notifications';
 import { NotificationRow } from '../../api/notifications';
 import { timeAgoShort } from '../../utils/feedUtils';
+import { postTarget } from '../../utils/postNotification';
 import SkeletonBox from '../../components/common/SkeletonBox';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -136,8 +137,9 @@ export default function NotificationsScreen() {
     }
 
     // Navigate based on type
-    if ((notif.type === 'like' || notif.type === 'comment') && notif.postId) {
-      navigation.navigate('FeedMain');
+    const target = postTarget(notif.type, notif.postId);
+    if (target) {
+      navigation.navigate('PostDetail', target);
     } else if (notif.type === 'follow' && notif.senderId) {
       navigation.navigate('MemberProfile', { id: notif.senderId });
     } else if (notif.type === 'message' && notif.senderId && notif.senderMobile) {

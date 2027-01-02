@@ -1,8 +1,8 @@
 // src/screens/feed/FeedScreen.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, ActivityIndicator, Alert, TouchableOpacity, RefreshControl } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { Megaphone, Bell, Briefcase } from 'lucide-react-native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import { Megaphone, Bell } from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -26,6 +26,8 @@ import { deleteTempFile } from '../../utils/tempFiles';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import DailyWelcome from '../../components/feed/DailyWelcome';
+import HomeServices from '../../components/feed/HomeServices';
+import { mergeHomeFeed } from '../../utils/homeFeed';
 
 // Feed skeleton list loader
 function FeedSkeleton({ colors, spacing, radius }: { colors: ReturnType<typeof useTheme>['colors']; spacing: ReturnType<typeof useTheme>['spacing']; radius: ReturnType<typeof useTheme>['radius'] }) {
@@ -59,7 +61,8 @@ export default function FeedScreen() {
   const { member } = useAuth();
   const insets = useSafeAreaInsets();
   const { colors, spacing, radius, typography, occasion: festival } = useTheme();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const od = lang === 'od';
   const accent = colors.accent;
   const [posts, setPosts] = useState<Post[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
@@ -68,7 +71,8 @@ export default function FeedScreen() {
   const [unreadCount, setUnreadCount] = useState(0);
   const POSTS_PAGE_SIZE = 20;
   const [postsPage, setPostsPage] = useState(1);
-  const [hasMorePosts, setHasMorePosts] = useState(true);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [partialLoad, setPartialLoad] = useState(false);
   const [loadingMorePosts, setLoadingMorePosts] = useState(false);
   
   // Story viewer state
@@ -88,32 +92,22 @@ export default function FeedScreen() {
         feedApi.fetchStories()
       ]);
 
-      let parsedPosts: Post[] = [];
-      let parsedAnnc: Post[] = [];
-      let parsedStories: Story[] = [];
-
-      if (postsRes.status === 'fulfilled' && postsRes.value.success) {
-        parsedPosts = postsRes.value.posts.map(mapPost);
+      const fresh: Post[] | null = postsRes.status === 'fulfilled' && postsRes.value?.success &&
+        Array.isArray(postsRes.value.posts) ? postsRes.value.posts.map(mapPost) : null;
+      const notices: Post[] | null = anncRes.status === 'fulfilled' && anncRes.value?.success &&
+        Array.isArray(anncRes.value.posts) ? anncRes.value.posts.map(mapAnnouncement) : null;
+      const storyData: Story[] | null = storiesRes.status === 'fulfilled' && storiesRes.value?.success &&
+        Array.isArray(storiesRes.value.stories) ? storiesRes.value.stories : null;
+      setPartialLoad(!fresh || !notices || !storyData);
+      setPosts(previous => mergeHomeFeed(previous, fresh, notices));
+      if (storyData) setStories(storyData);
+      if (fresh) {
+        setPostsPage(1);
+        setHasMorePosts(fresh.length >= POSTS_PAGE_SIZE);
       }
-      if (anncRes.status === 'fulfilled' && anncRes.value.success) {
-        parsedAnnc = anncRes.value.posts.map(mapAnnouncement);
-      }
-      if (storiesRes.status === 'fulfilled' && storiesRes.value.success) {
-        parsedStories = storiesRes.value.stories;
-      }
-
-      // Merge and sort descending by timestamp
-      const merged = [...parsedPosts, ...parsedAnnc].sort(
-        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
-
-      setPosts(merged);
-      setStories(parsedStories);
-      setPostsPage(1);
-      setHasMorePosts(parsedPosts.length >= POSTS_PAGE_SIZE);
     } catch (e) {
       console.error('[FEED] Failed to load feed data:', e);
-      Alert.alert(t('common', 'errorTitle'), t('feed', 'loadError'));
+      setPartialLoad(true);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -124,7 +118,7 @@ export default function FeedScreen() {
   // front — announcements are a small, unpaginated set already fully
   // loaded, so only posts need a "next page" concept.
   const loadMorePosts = useCallback(async () => {
-    if (loadingMorePosts || !hasMorePosts) return;
+    if (loadingMorePosts || !hasMorePosts || isRefreshing || isLoading) return;
     setLoadingMorePosts(true);
     try {
       const nextPage = postsPage + 1;
@@ -140,7 +134,7 @@ export default function FeedScreen() {
     } finally {
       setLoadingMorePosts(false);
     }
-  }, [loadingMorePosts, hasMorePosts, postsPage]);
+  }, [loadingMorePosts, hasMorePosts, postsPage, isRefreshing, isLoading]);
 
   useEffect(() => {
     loadFeedData();
@@ -159,11 +153,13 @@ export default function FeedScreen() {
     }
   }, [route.params?.sharedText]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    let active = true;
     notificationsApi.fetchUnreadCount()
-      .then(res => { if (res.success) setUnreadCount(res.count); })
+      .then(res => { if (active && res.success) setUnreadCount(res.count); })
       .catch(e => console.error('[NOTIFICATIONS] Failed to load unread count:', e));
-  }, []);
+    return () => { active = false; };
+  }, []));
 
   // ── Socket realtime event handlers ──
   useSocket({
@@ -419,9 +415,22 @@ export default function FeedScreen() {
 
   const keyExtractor = useCallback((item: Post) => item.id, []);
 
-  const ListHeader = useCallback(() => (
+  const listHeader = (
     <View>
       <DailyWelcome />
+      <HomeServices />
+      {partialLoad && (
+        <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1,
+          borderRadius: radius.md, paddingLeft: 14, marginBottom: 14, flexDirection: 'row', alignItems: 'center' }}>
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, paddingVertical: 10, color: colors.text, ...typography.body }}>
+            {od ? 'କିଛି ତଥ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।' : 'Some updates could not be loaded.'}
+          </Text>
+          <TouchableOpacity accessibilityRole="button" onPress={handleRefresh} disabled={isRefreshing}
+            style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: 'center', opacity: isRefreshing ? .5 : 1 }}>
+            <Text style={{ color: colors.accent, ...typography.label }}>{t('common', 'retry')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <CreatePost onPostCreate={handleCreatePost} initialContent={sharedText} />
       <StoryRing
         stories={stories}
@@ -429,13 +438,13 @@ export default function FeedScreen() {
         onViewStory={handleViewStory}
       />
     </View>
-  ), [stories, handleCreatePost, handleAddStory, handleViewStory, sharedText]);
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       {/* Polished Top Header */}
       <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: festival ? accent + '15' : colors.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', flex: 1, alignItems: 'center', gap: spacing.sm }}>
           {festival ? (
             <View style={{ width: 36, height: 36, borderRadius: radius.full, padding: 2, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}>
               <Image
@@ -451,10 +460,11 @@ export default function FeedScreen() {
               contentFit="cover"
             />
           )}
-          <Text style={{ color: colors.text, letterSpacing: 0.3, ...typography.title }}>{t('common', 'appName')}</Text>
+          <Text numberOfLines={2} style={{ flexShrink: 1, color: colors.text, letterSpacing: 0.3, ...typography.title }}>{t('common', 'appName')}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <TouchableOpacity
+            accessibilityRole="button" accessibilityLabel={od ? 'ଘୋଷଣା' : 'Announcements'}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               navigation.navigate('Announcements');
@@ -464,19 +474,10 @@ export default function FeedScreen() {
             <Megaphone size={20} color={colors.primaryLight} />
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              navigation.navigate('Jobs');
-            }}
-            style={{ padding: spacing.md, backgroundColor: colors.card, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
-          >
-            <Briefcase size={20} color={colors.primaryLight} />
-          </TouchableOpacity>
-          <TouchableOpacity
+            accessibilityRole="button" accessibilityLabel={t('nav', 'notifications')}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               navigation.navigate('Notifications');
-              setUnreadCount(0); // clear count
             }}
             style={{ padding: spacing.md, backgroundColor: colors.card, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
           >
@@ -497,9 +498,6 @@ export default function FeedScreen() {
         <GlobalSearch />
       </View>
 
-      {isLoading && !isRefreshing ? (
-        <FeedSkeleton colors={colors} spacing={spacing} radius={radius} />
-      ) : (
         <View style={{ flex: 1 }}>
           <FlashList
             maintainVisibleContentPosition={{ disabled: true }}
@@ -517,8 +515,10 @@ export default function FeedScreen() {
                 progressBackgroundColor={colors.card}
               />
             }
-            ListHeaderComponent={ListHeader}
+            ListHeaderComponent={listHeader}
             ListEmptyComponent={
+              isLoading ? <FeedSkeleton colors={colors} spacing={spacing} radius={radius} /> :
+              partialLoad ? null :
               <EmptyState
                 emoji="📰"
                 title={t('feed', 'noPostsTitle')}
@@ -536,8 +536,6 @@ export default function FeedScreen() {
             }
           />
         </View>
-      )}
-
       {/* Story Viewer Overlay */}
       {showStoryViewer && selectedStoryAuthor && (
         <StoryViewer

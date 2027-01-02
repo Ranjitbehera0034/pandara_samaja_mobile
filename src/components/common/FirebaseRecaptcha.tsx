@@ -1,9 +1,10 @@
 // src/components/common/FirebaseRecaptcha.tsx
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet, Text, TouchableOpacity, BackHandler } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Text, TouchableOpacity, BackHandler, Keyboard } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { OtpSession, OtpView } from '../../utils/otpSession';
 
 export interface FirebaseRecaptchaProps {
   onEvent: (event: any) => void;
@@ -97,6 +98,10 @@ const HTML_CONTENT = `
 
       try {
         if (data.type === 'init') {
+          if (!window.firebase || !window.firebase.auth) {
+            sendToRN({ type: 'error' });
+            return;
+          }
           setStatus('Initializing verification...');
           const config = data.config;
           const app = firebase.initializeApp(config);
@@ -167,7 +172,6 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
     const fontFamily = lang === 'od' ? 'NotoSansOriya' : undefined;
     const fontFamilyBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
     const webViewRef = useRef<WebView>(null);
-    const [isWebViewReady, setIsWebViewReady] = useState(false);
 
     useImperativeHandle(ref, () => ({
       injectMessage: (data: any) => {
@@ -179,6 +183,7 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
     // overlay instead of a Modal (see rendering note below).
     useEffect(() => {
       if (!isVisible || !onClose) return;
+      Keyboard.dismiss();
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         onClose();
         return true;
@@ -189,16 +194,13 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
     const handleMessage = (event: any) => {
       try {
         const data = JSON.parse(event.nativeEvent.data);
-        if (data.type === 'ready') {
-          setIsWebViewReady(true);
-        }
         onEvent(data);
       } catch (err) {
         console.error('[RECAPTCHA] Failed to parse WebView message:', err);
       }
     };
 
-    const handleLoadEnd = () => {
+    const handleLoad = () => {
       // Send init config to WebView
       webViewRef.current?.postMessage(
         JSON.stringify({
@@ -213,12 +215,12 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
     // content entirely when `visible` goes false, which would destroy the
     // WebView (and with it, Firebase's in-page `confirmationResult`) right
     // after the OTP is sent — before the user ever gets to verify it. This
-    // overlay stays mounted continuously; only its visual visibility and
-    // touch-interactivity toggle, so the WebView's JS state survives across
-    // both the send and verify steps.
+    // overlay stays mounted between the send and verify steps.
     return (
       <View
         pointerEvents={isVisible ? 'auto' : 'none'}
+        accessibilityElementsHidden={!isVisible}
+        importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
         style={[
           StyleSheet.absoluteFillObject,
           styles.container,
@@ -235,7 +237,10 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
                 baseUrl: 'https://nikhila-odisha-pandara-samaja.firebaseapp.com', // Match authorized domain
               }}
               onMessage={handleMessage}
-              onLoadEnd={handleLoadEnd}
+              onLoad={handleLoad}
+              onError={() => onEvent({ type: 'error' })}
+              onRenderProcessGone={() => onEvent({ type: 'error' })}
+              onContentProcessDidTerminate={() => onEvent({ type: 'error' })}
               style={styles.webView}
               javaScriptEnabled={true}
               domStorageEnabled={true}
@@ -268,6 +273,39 @@ export const FirebaseRecaptcha = forwardRef<FirebaseRecaptchaRef, FirebaseRecapt
   }
 );
 
+// Mount only for an explicit Firebase login. A restored session needs no
+// WebView, remote SDK download or network alert, even on an offline launch.
+export function usePhoneVerification() {
+  const { lang } = useLanguage();
+  const language = useRef(lang);
+  language.current = lang;
+  const ref = useRef<FirebaseRecaptchaRef>(null);
+  const [view, setView] = useState<OtpView | null>(null);
+  const [session] = useState(() => new OtpSession(
+    setView,
+    data => ref.current?.injectMessage(data),
+    issue => ({
+      connection: ['Check your internet connection and try again.', 'ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
+      invalid: ['Incorrect OTP. Check the code and try again.', 'ଭୁଲ OTP। କୋଡ୍ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
+      expired: ['Please request a new OTP.', 'ଦୟାକରି ନୂଆ OTP ପାଇଁ ଅନୁରୋଧ କରନ୍ତୁ।'],
+      cancelled: ['Verification cancelled.', 'ଯାଞ୍ଚ ବାତିଲ ହୋଇଛି।'],
+      limited: ['Too many attempts. Please try again later.', 'ଅନେକ ଥର ଚେଷ୍ଟା କରିଛନ୍ତି। ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
+      busy: ['Verification is already in progress.', 'ଯାଞ୍ଚ ଚାଲୁଛି।'],
+    })[issue][language.current === 'od' ? 1 : 0],
+  ));
+  useEffect(() => () => session.reset(), [session]);
+  const overlay = view && (
+    <FirebaseRecaptcha
+      key={view.id}
+      ref={ref}
+      isVisible={view.visible}
+      onEvent={event => session.receive(view.id, event)}
+      onClose={() => session.reset()}
+    />
+  );
+  return { session, overlay };
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -280,6 +318,7 @@ const styles = StyleSheet.create({
   modalContent: {
     width: '100%',
     maxWidth: 360,
+    maxHeight: '100%',
     // backgroundColor/borderColor set inline from theme colors
     borderRadius: 24,
     borderWidth: 1,
@@ -293,6 +332,7 @@ const styles = StyleSheet.create({
   webViewContainer: {
     width: '100%',
     height: 480,
+    flexShrink: 1,
     // Matches the WebView's own hardcoded dark HTML background (out of scope to theme) to avoid a color flash while it loads.
     backgroundColor: '#0f172a',
   },

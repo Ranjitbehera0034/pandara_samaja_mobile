@@ -101,17 +101,22 @@ function AppContent() {
   useEffect(() => {
     // Cold start: the app may have been launched BY tapping a notification —
     // handle that initial response too, not just ones received while running.
-    Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) {
-        navigateFromNotificationData(response.notification.request.content.data as any);
-      }
-    });
-
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      navigateFromNotificationData(response.notification.request.content.data as any);
-    });
-
-    return () => subscription.remove();
+    let active = true;
+    let handledId: string | undefined;
+    const onResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!active || !response) return;
+      const request = response.notification.request;
+      if (handledId === request.identifier) return;
+      handledId = request.identifier;
+      navigateFromNotificationData(request.content.data);
+      // Don't reopen an old post every time the app is restarted.
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    };
+    const subscription = Notifications.addNotificationResponseReceivedListener(onResponse);
+    Notifications.getLastNotificationResponseAsync().then(response => {
+      if (!handledId) onResponse(response);
+    }).catch(() => {});
+    return () => { active = false; subscription.remove(); };
   }, []);
 
   // Plays once per app launch, like Netflix's "ta-dum" — starts as soon as

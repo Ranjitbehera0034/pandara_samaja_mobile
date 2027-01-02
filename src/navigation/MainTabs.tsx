@@ -11,6 +11,8 @@ import { useChat } from '../context/ChatContext';
 
 // Import all screen placeholders
 import FeedScreen from '../screens/feed/FeedScreen';
+import PostDetailScreen from '../screens/feed/PostDetailScreen';
+import { listenForPostTaps } from '../utils/postNotification';
 import ExploreScreen from '../screens/explore/ExploreScreen';
 import ChatScreen from '../screens/chat/ChatScreen';
 import MembersScreen from '../screens/members/MembersScreen';
@@ -46,11 +48,15 @@ import AiHelperScreen from '../screens/community/AiHelperScreen';
 const Tab = createBottomTabNavigator();
 
 // Feed Stack
-function FeedStack() {
-  const S = createStackNavigator();
+const S = createStackNavigator();
+function FeedStack({ navigation }: any) {
+  React.useEffect(() => listenForPostTaps(params => {
+    navigation.navigate('Feed', { screen: 'PostDetail', initial: false, params });
+  }), [navigation]);
   return (
     <S.Navigator screenOptions={{ headerShown: false }}>
       <S.Screen name="FeedMain" component={FeedScreen} />
+      <S.Screen name="PostDetail" component={PostDetailScreen} />
       <S.Screen name="MemberProfile" component={MemberProfileScreen} />
       <S.Screen name="Announcements" component={AnnouncementsScreen} />
       <S.Screen name="Leaders" component={LeadersScreen} />

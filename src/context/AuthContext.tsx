@@ -1,12 +1,10 @@
 // src/context/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { STORAGE_KEYS } from '../config/constants';
 import { storage } from '../utils/secureStorage';
 import { Member, LoggedUser } from '../types';
 import client, { authEventEmitter, setCachedPortalToken } from '../api/client';
-import { useLanguage } from './LanguageContext';
-import { FirebaseRecaptcha, FirebaseRecaptchaRef } from '../components/common/FirebaseRecaptcha';
+import { usePhoneVerification } from '../components/common/FirebaseRecaptcha';
 import { registerForPushNotificationsAsync, clearPushToken } from '../utils/pushNotifications';
 import { clearBiometricLock } from '../utils/biometricAuth';
 
@@ -31,131 +29,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { t } = useLanguage();
   const [member, setMember] = useState<Member | null>(null);
   const [user, setUser] = useState<LoggedUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Firebase WebView OTP verification coordination
-  const recaptchaRef = useRef<FirebaseRecaptchaRef>(null);
-  const [isRecaptchaVisible, setIsRecaptchaVisible] = useState(false);
-  // The WebView now mounts once at app launch (kept alive persistently — see
-  // FirebaseRecaptcha.tsx) instead of remounting each time it's shown, so its
-  // one-shot 'ready' event fires immediately at launch, long before any OTP
-  // request exists. Track readiness separately so requestOtp() can send the
-  // 'sendOtp' message itself instead of waiting for a 'ready' that already
-  // happened and will never fire again.
-  const isRecaptchaReady = useRef(false);
-
-  const pendingOtpRequest = useRef<{
-    resolve: (val: { useFirebase: boolean; devOtp?: string }) => void;
-    reject: (err: Error) => void;
-    membershipNo: string;
-    mobile: string;
-  } | null>(null);
-
-  const pendingVerifyRequest = useRef<{
-    resolve: () => void;
-    reject: (err: Error) => void;
-    membershipNo: string;
-    mobile: string;
-  } | null>(null);
-
-  const handleRecaptchaEvent = async (event: any) => {
-    switch (event.type) {
-      case 'ready':
-        if (__DEV__) console.log('[RECAPTCHA] WebView Ready');
-        isRecaptchaReady.current = true;
-        if (pendingOtpRequest.current) {
-          const formattedMobile = `+91${pendingOtpRequest.current.mobile.replace(/\D/g, '')}`;
-          if (__DEV__) console.log('[RECAPTCHA] Sending OTP');
-          recaptchaRef.current?.injectMessage({
-            type: 'sendOtp',
-            phoneNumber: formattedMobile,
-          });
-        }
-        break;
-
-      case 'otpSent':
-        if (__DEV__) console.log('[RECAPTCHA] OTP Sent successfully');
-        setIsRecaptchaVisible(false);
-        if (pendingOtpRequest.current) {
-          pendingOtpRequest.current.resolve({ useFirebase: true });
-        }
-        break;
-
-      case 'sendOtpError':
-        console.error('[RECAPTCHA] Send OTP Error:', event.message);
-        Alert.alert(t('common', 'errorTitle'), event.message || t('auth', 'sendOtpError'));
-        setIsRecaptchaVisible(false);
-        if (pendingOtpRequest.current) {
-          pendingOtpRequest.current.reject(new Error(event.message || 'Failed to send OTP'));
-          pendingOtpRequest.current = null;
-        }
-        break;
-
-      case 'otpVerified':
-        if (__DEV__) console.log('[RECAPTCHA] OTP Verified.');
-        const idToken = event.idToken;
-        try {
-          const reqMetadata = pendingVerifyRequest.current || pendingOtpRequest.current;
-          if (!reqMetadata) {
-            throw new Error('Verification session metadata is missing');
-          }
-
-          const response = await client.post('/portal/login/firebase', {
-            idToken,
-            membership_no: reqMetadata.membershipNo,
-            mobile: reqMetadata.mobile.replace(/\D/g, ''),
-          });
-
-          if (!response.data.success) {
-            throw new Error(response.data.message || 'Firebase login verification failed on server');
-          }
-
-          await handleLoginSuccess(response.data);
-
-          if (pendingVerifyRequest.current) {
-            pendingVerifyRequest.current.resolve();
-            pendingVerifyRequest.current = null;
-          }
-        } catch (err: any) {
-          console.error('[RECAPTCHA] Backend verify error:', err);
-          if (pendingVerifyRequest.current) {
-            pendingVerifyRequest.current.reject(err);
-            pendingVerifyRequest.current = null;
-          }
-        }
-        break;
-
-      case 'verifyOtpError':
-        console.error('[RECAPTCHA] Verify OTP Error:', event.message);
-        if (pendingVerifyRequest.current) {
-          pendingVerifyRequest.current.reject(new Error(event.message || 'Invalid or expired OTP'));
-          pendingVerifyRequest.current = null;
-        }
-        break;
-
-      case 'error':
-        console.error('[RECAPTCHA] Internal WebView error:', event.message);
-        Alert.alert(t('common', 'errorTitle'), event.message || t('auth', 'sendOtpError'));
-        if (pendingOtpRequest.current) {
-          pendingOtpRequest.current.reject(new Error(event.message || 'Verification initialization error'));
-          pendingOtpRequest.current = null;
-          setIsRecaptchaVisible(false);
-        }
-        break;
-    }
-  };
-
-  const handleRecaptchaClose = () => {
-    setIsRecaptchaVisible(false);
-    if (pendingOtpRequest.current) {
-      pendingOtpRequest.current.reject(new Error('Security check cancelled by user.'));
-      pendingOtpRequest.current = null;
-    }
-  };
+  const { session, overlay } = usePhoneVerification();
 
   // Load persisted auth on app start
   useEffect(() => {
@@ -286,24 +165,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { useFirebase: false, devOtp: response.data.devOtp };
     }
 
-    return new Promise<{ useFirebase: boolean; devOtp?: string }>((resolve, reject) => {
-      pendingOtpRequest.current = { resolve, reject, membershipNo, mobile };
-      setIsRecaptchaVisible(true);
-
-      // The WebView is persistently mounted, so its 'ready' event almost
-      // certainly already fired at app launch, before this request existed —
-      // send now instead of waiting for a 'ready' that won't come again.
-      if (isRecaptchaReady.current) {
-        const formattedMobile = `+91${mobile.replace(/\D/g, '')}`;
-        if (__DEV__) console.log('[RECAPTCHA] Already ready — sending OTP');
-        recaptchaRef.current?.injectMessage({
-          type: 'sendOtp',
-          phoneNumber: formattedMobile,
-        });
-      }
-      // If it's not ready yet (e.g. user taps Send OTP within the first
-      // instant of a cold start), the 'ready' handler above still covers it.
-    });
+    await session.send(mobile);
+    return { useFirebase: true };
   };
 
   // Step 2a: Verify OTP (Fast2SMS / Dev bypass path)
@@ -321,17 +184,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Step 2b: Verify Firebase OTP path (uses WebView transaction)
   const verifyFirebaseOtp = async (membershipNo: string, mobile: string, otp: string) => {
-    return new Promise<void>((resolve, reject) => {
-      pendingVerifyRequest.current = { resolve, reject, membershipNo, mobile };
-      
-      recaptchaRef.current?.injectMessage({
-        type: 'verifyOtp',
-        code: otp.trim(),
-      });
+    const idToken = await session.verify(otp);
+    const response = await client.post('/portal/login/firebase', {
+      idToken,
+      membership_no: membershipNo.trim(),
+      mobile: mobile.replace(/\D/g, ''),
     });
+    if (!response.data.success) {
+      throw new Error(response.data.message || 'Firebase login verification failed on server');
+    }
+    await handleLoginSuccess(response.data);
   };
 
   const logout = async () => {
+    session.reset();
     // Best-effort — clear the server-side push token so this device stops
     // receiving pushes for an account it's no longer signed into. Fired
     // before local state clears so it still has a valid token to authenticate
@@ -375,12 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfilePhoto,
     }}>
       {children}
-      <FirebaseRecaptcha
-        ref={recaptchaRef}
-        onEvent={handleRecaptchaEvent}
-        isVisible={isRecaptchaVisible}
-        onClose={handleRecaptchaClose}
-      />
+      {overlay}
     </AuthContext.Provider>
   );
 };

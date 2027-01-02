@@ -6,6 +6,7 @@
 // notification while the app is backgrounded/closed lands the member on
 // the relevant screen instead of just opening the app to wherever it was.
 import { navigationRef } from '../navigation/RootNavigator';
+import { postTarget, openNotificationPost } from './postNotification';
 
 export interface NotificationData {
   type?: 'message' | 'like' | 'comment' | 'new_post' | 'follow' | 'announcement' | 'live_started' | string;
@@ -18,6 +19,11 @@ export interface NotificationData {
 
 export function navigateFromNotificationData(data: NotificationData | undefined | null): void {
   if (!data || !data.type) return;
+  const target = postTarget(data.type, data.postId);
+  if (target) {
+    openNotificationPost(target);
+    return;
+  }
   if (!navigationRef.isReady()) return;
 
   try {
@@ -31,8 +37,7 @@ export function navigateFromNotificationData(data: NotificationData | undefined 
       case 'like':
       case 'comment':
       case 'new_post':
-        // No single "view post" screen exists yet — the Feed tab is the
-        // documented acceptable fallback for these types.
+        // Legacy payloads without an ID.
         navigationRef.navigate('Feed', { screen: 'FeedMain' });
         break;
 
@@ -55,7 +60,10 @@ export function navigateFromNotificationData(data: NotificationData | undefined 
         break;
 
       case 'new_job':
-        navigationRef.navigate('Feed', { screen: 'Jobs' });
+      case 'job_deadline_reminder':
+        navigationRef.navigate('Feed', data.jobId
+          ? { screen: 'JobDetail', params: { id: String(data.jobId) } }
+          : { screen: 'Jobs' });
         break;
 
       case 'new_candidate':
