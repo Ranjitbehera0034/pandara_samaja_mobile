@@ -55,13 +55,44 @@ export const ODIA_FESTIVALS_2026: Festival[] = [
   { date: '2026-12-25', en: 'Christmas', or: 'ବଡ଼ଦିନ', icon: 'Gift', imageKey: 'christmas', kind: 'holiday', color: '#DC2626' },
 ];
 
-// Single lookup used by SplashScreen/WelcomeModal/the Feed header tint —
-// all three should agree on "is today a festival," so this is the one
-// place that decides it. 'obs' entries (e.g. Teachers' Day) don't trigger
-// the festive treatment, only 'kind: holiday' does.
+// Odisha 2027 holiday list, Annexures I and II
+// https://odishacalendar.com/wp-content/uploads/2026/10/Odisha-Govt-Holidays-2027-Combined.pdf
+const moving2027: Festival[] = [
+  { date: '2027-01-14', en: 'Makar Sankranti', or: 'ମକର ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'makar_sankranti' },
+  { date: '2027-03-06', en: 'Maha Shivaratri', or: 'ମହା ଶିବରାତ୍ରି', kind: 'holiday', icon: 'Sparkles', imageKey: 'maha_shivaratri' },
+  { date: '2027-03-23', en: 'Holi', or: 'ହୋଲି', kind: 'holiday', icon: 'Sparkles', imageKey: 'holi' },
+  { date: '2027-04-14', en: 'Pana Sankranti', or: 'ପଣା ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'pana_sankranti' },
+  { date: '2027-04-15', en: 'Ram Navami', or: 'ରାମ ନବମୀ', kind: 'holiday', icon: 'Sparkles', imageKey: 'ram_navami' },
+  { date: '2027-06-14', en: 'Pahili Raja', or: 'ପହିଲି ରଜ', kind: 'holiday', icon: 'Sparkles', imageKey: 'raja_parba' },
+  { date: '2027-06-15', en: 'Raja Sankranti', or: 'ରଜ ସଂକ୍ରାନ୍ତି', kind: 'holiday', icon: 'Sparkles', imageKey: 'raja_parba' },
+  { date: '2027-07-05', en: 'Ratha Yatra', or: 'ରଥଯାତ୍ରା', kind: 'holiday', icon: 'Sparkles', imageKey: 'ratha_yatra' },
+  { date: '2027-08-24', en: 'Janmashtami', or: 'ଜନ୍ମାଷ୍ଟମୀ', kind: 'holiday', icon: 'Sparkles', imageKey: 'janmashtami' },
+  { date: '2027-09-04', en: 'Ganesh Puja', or: 'ଗଣେଶ ପୂଜା', kind: 'holiday', icon: 'Sparkles' },
+  { date: '2027-09-05', en: 'Nuakhai', or: 'ନୂଆଖାଇ', kind: 'holiday', icon: 'Sparkles', imageKey: 'nuakhai' },
+  { date: '2027-10-15', en: 'Kumar Purnima', or: 'କୁମାର ପୂର୍ଣ୍ଣିମା', kind: 'holiday', icon: 'Sparkles', imageKey: 'kumar_purnima' },
+  { date: '2027-10-29', en: 'Diwali', or: 'ଦୀପାବଳି', kind: 'holiday', icon: 'Sparkles', imageKey: 'diwali' },
+  { date: '2027-11-14', en: 'Kartik Purnima', or: 'କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା', kind: 'holiday', icon: 'Sparkles', imageKey: 'kartik_purnima' },
+];
+
+const fixed: Festival[] = [
+  { date: '01-01', en: 'New Year', or: 'ନୂଆ ବର୍ଷ', icon: 'PartyPopper', kind: 'holiday' },
+  { date: '08-15', en: 'Independence Day', or: 'ସ୍ୱାଧୀନତା ଦିବସ', icon: 'Flag', imageKey: 'independence_day', kind: 'holiday', color: '#FF9933' },
+  ...ODIA_FESTIVALS_2026.filter(f => ['01-26', '04-01', '10-02', '12-25'].includes(f.date.slice(5)))
+    .map(f => ({ ...f, date: f.date.slice(5) })),
+];
+
+export function festivalsForYear(year: number): Festival[] {
+  if (year === 2026) return ODIA_FESTIVALS_2026;
+  return [
+    ...fixed.map(f => ({ ...f, date: year + '-' + f.date })),
+    ...(year === 2027 ? moving2027 : []),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function getTodayFestival(date: Date = new Date()): Festival | null {
-  // Local date components, not toISOString() — that's UTC, which would
-  // show yesterday's festival until 5:30am for anyone in IST.
-  const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return ODIA_FESTIVALS_2026.find(f => f.date === iso && f.kind === 'holiday') || null;
+  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(n => String(n).padStart(2, '0')).join('-');
+  return festivalsForYear(date.getFullYear()).find(f =>
+    f.date === iso && f.kind === 'holiday' && !f.uncertain
+  ) || null;
 }

@@ -18,6 +18,7 @@ import Reanimated, {
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLocalDay } from '../../hooks/useLocalDay';
 import { getTodayFestival, FestivalIcon, FESTIVAL_ACCENT_COLOR } from '../../data/odiaFestivals';
 import { FESTIVAL_IMAGES } from '../../data/festivalImages';
 import FallingPetals from './FestiveDecoration';
@@ -30,7 +31,7 @@ export default function WelcomeModal() {
   const { colors, spacing, radius, typography, shadow } = useTheme();
   const { user } = useAuth();
   const [visible, setVisible] = useState(false);
-  const festival = getTodayFestival();
+  const festival = getTodayFestival(useLocalDay());
   const festivalImage = festival?.imageKey ? FESTIVAL_IMAGES[festival.imageKey] : null;
   const FestivalIconComp = festival ? ICONS[festival.icon] : null;
   const accent = festival?.color || FESTIVAL_ACCENT_COLOR;
@@ -106,7 +107,7 @@ export default function WelcomeModal() {
                 )}
               </Reanimated.View>
 
-              <Text style={{ color: festival ? accent : colors.text, fontFamily: 'NotoSansOriya-Bold', textAlign: 'center', marginBottom: spacing.sm, ...typography.title }}>
+              <Text style={{ color: colors.text, fontFamily: 'NotoSansOriya-Bold', textAlign: 'center', marginBottom: spacing.sm, ...typography.title }}>
                 {greetingTitle}
               </Text>
               <Text style={{ color: colors.textMuted, fontFamily: 'NotoSansOriya', textAlign: 'center', ...typography.body }}>
@@ -114,7 +115,7 @@ export default function WelcomeModal() {
               </Text>
               <TouchableOpacity
                 onPress={dismiss}
-                style={{ marginTop: spacing.xl, backgroundColor: festival ? accent : colors.primary, paddingHorizontal: spacing.xxl, paddingVertical: spacing.sm + 2, borderRadius: radius.md, alignSelf: 'stretch' }}
+                style={{ marginTop: spacing.xl, backgroundColor: colors.primary, paddingHorizontal: spacing.xxl, paddingVertical: spacing.sm + 2, borderRadius: radius.md, alignSelf: 'stretch' }}
               >
                 <Text style={{ color: 'white', textAlign: 'center', fontFamily: 'NotoSansOriya-Bold', ...typography.bodyEmphasis }}>
                   ଠିକ୍ ଅଛି

@@ -25,6 +25,8 @@ import { compressVideo } from '../../utils/videoCompression';
 import { deleteTempFile } from '../../utils/tempFiles';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useLocalDay } from '../../hooks/useLocalDay';
+import DailyWelcome from '../../components/feed/DailyWelcome';
 import { getTodayFestival, FESTIVAL_ACCENT_COLOR } from '../../data/odiaFestivals';
 
 // Feed skeleton list loader
@@ -60,7 +62,7 @@ export default function FeedScreen() {
   const insets = useSafeAreaInsets();
   const { colors, spacing, radius, typography } = useTheme();
   const { t } = useLanguage();
-  const festival = getTodayFestival();
+  const festival = getTodayFestival(useLocalDay());
   const accent = festival?.color || FESTIVAL_ACCENT_COLOR;
   const [posts, setPosts] = useState<Post[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
@@ -422,6 +424,7 @@ export default function FeedScreen() {
 
   const ListHeader = useCallback(() => (
     <View>
+      <DailyWelcome />
       <CreatePost onPostCreate={handleCreatePost} initialContent={sharedText} />
       <StoryRing
         stories={stories}
@@ -451,7 +454,7 @@ export default function FeedScreen() {
               contentFit="cover"
             />
           )}
-          <Text style={{ color: festival ? accent : colors.text, letterSpacing: 0.3, ...typography.title }}>{t('common', 'appName')}</Text>
+          <Text style={{ color: colors.text, letterSpacing: 0.3, ...typography.title }}>{t('common', 'appName')}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <TouchableOpacity

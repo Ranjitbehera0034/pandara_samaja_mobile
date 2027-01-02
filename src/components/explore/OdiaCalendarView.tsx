@@ -7,12 +7,13 @@ import {
   BookOpen, Gift, PartyPopper, Flame, AlertTriangle,
 } from 'lucide-react-native';
 import { getPanchangForDate, PanchangDay } from '../../utils/panchang';
-import { ODIA_FESTIVALS_2026, Festival, FestivalIcon } from '../../data/odiaFestivals';
+import { useLocalDay } from '../../hooks/useLocalDay';
+import { festivalsForYear, Festival, FestivalIcon } from '../../data/odiaFestivals';
 import { FESTIVAL_IMAGES } from '../../data/festivalImages';
 import { useTheme } from '../../theme/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-const CURATED_YEAR = 2026;
+
 
 const ICONS: Record<FestivalIcon, React.ComponentType<any>> = {
   Sun, Flag, Landmark, Sparkles, Heart, Music, BookOpen, Gift, PartyPopper, Flame,
@@ -37,16 +38,14 @@ export default function OdiaCalendarView() {
   const fontFamily = lang === 'od' ? 'NotoSansOriya' : undefined;
   const fontFamilyBold = lang === 'od' ? 'NotoSansOriya-Bold' : undefined;
 
-  const today = new Date();
+  const today = useLocalDay();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1); // 1-12
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const festivalsByDate = useMemo(() => {
     const map: Record<string, Festival> = {};
-    if (year === CURATED_YEAR) {
-      for (const f of ODIA_FESTIVALS_2026) map[f.date] = f;
-    }
+    for (const f of festivalsForYear(year)) map[f.date] = f;
     return map;
   }, [year]);
 
@@ -81,7 +80,7 @@ export default function OdiaCalendarView() {
 
   return (
     <View>
-      {year !== CURATED_YEAR && (
+      {year !== 2026 && year !== 2027 && (
         <View style={{ flexDirection: 'row', gap: spacing.sm, backgroundColor: C.warning + '1a', borderColor: C.warning + '4d', borderRadius: radius.md, borderWidth: 1, padding: spacing.md, marginBottom: spacing.lg }}>
           <AlertTriangle size={16} color={C.warning} />
           <Text style={{ color: C.warning, flex: 1, fontFamily, ...typography.caption }}>

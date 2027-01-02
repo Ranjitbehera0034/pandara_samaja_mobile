@@ -18,11 +18,11 @@ export interface ThemeColors {
   amber: string;
 }
 
-// Brand colors stay identical across modes for visual consistency
+// Shared defaults with overrides for dark surfaces.
 const brand = {
-  primary: '#2563eb',   // blue-600
-  primaryLight: '#3b82f6', // blue-500
-  accent: '#4f46e5',    // indigo-600
+  primary: '#08736B',
+  primaryLight: '#12958A',
+  accent: '#A74628',
   female: '#ec4899',    // pink-500
   male: '#3b82f6',      // blue-500
   success: '#22c55e',   // green-500
@@ -33,24 +33,27 @@ const brand = {
 
 export const darkColors: ThemeColors = {
   ...brand,
-  bg: '#0f172a',        // slate-900
-  card: '#1e293b',      // slate-800
-  border: '#334155',    // slate-700
-  borderLight: '#475569', // slate-600
-  text: '#f8fafc',      // slate-50
-  textMuted: '#94a3b8', // slate-400
-  textFaint: '#64748b', // slate-500
+  primary: '#1A887F',
+  primaryLight: '#76DCC6',
+  accent: '#EFAB83',
+  bg: '#0D2023',
+  card: '#173033',
+  border: '#2D4849',
+  borderLight: '#416062',
+  text: '#F9F8F1',
+  textMuted: '#B9CDCA',
+  textFaint: '#9BB6B4',
 };
 
 export const lightColors: ThemeColors = {
   ...brand,
-  bg: '#f8fafc',        // slate-50
+  bg: '#F8F6EF',
   card: '#ffffff',
-  border: '#e2e8f0',    // slate-200
-  borderLight: '#cbd5e1', // slate-300
-  text: '#0f172a',      // slate-900
-  textMuted: '#475569', // slate-600
-  textFaint: '#64748b', // slate-500
+  border: '#E3E6DC',
+  borderLight: '#D2DCD6',
+  text: '#142F30',
+  textMuted: '#425D5A',
+  textFaint: '#586F6D',
 };
 
 export const palettes = { light: lightColors, dark: darkColors };
@@ -63,7 +66,7 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 // Corner-radius scale — sm/md map to the two most common existing radii
 // (rounded-xl=12, rounded-2xl/inline-16=16).
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, full: 9999 };
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, full: 9999 };
 
 export type FontWeight = '400' | '500' | '600' | '700' | '800';
 export interface TypographyRole {
@@ -92,14 +95,14 @@ export const typography: Record<
 // already lean on informally, with a matched Android `elevation`.
 export const shadow = {
   card: {
-    shadowColor: '#000',
+    shadowColor: '#133C39',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.07,
     shadowRadius: 12,
     elevation: 3,
   },
   raised: {
-    shadowColor: '#000',
+    shadowColor: '#133C39',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
     shadowRadius: 20,
